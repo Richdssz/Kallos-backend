@@ -4,7 +4,6 @@ import com.unicap.pi3.dto.PacienteRequestDTO;
 import com.unicap.pi3.dto.PacienteResponseDTO;
 import com.unicap.pi3.dto.PacienteResumoDTO;
 import com.unicap.pi3.entity.Paciente;
-import com.unicap.pi3.exception.AcessoNegadoException;
 import com.unicap.pi3.exception.RecursoNaoEncontradoException;
 import com.unicap.pi3.repository.PacienteRepository;
 import com.unicap.pi3.repository.PsicologoRepository;
@@ -35,23 +34,23 @@ public class PacienteService {
 
     @Transactional(readOnly = true)
     public Page<PacienteResumoDTO> listar(String busca, String status, Pageable pageable) {
-        Long psicologoId = obterPsicologoAutenticadoId();
+        obterPsicologoAutenticadoId();
         String termo = (busca == null || busca.isBlank()) ? "" : busca.trim();
         String termoDigitos = termo.isEmpty() ? "" : termo.replaceAll("\\D", "");
 
         Page<Paciente> pagina = pacienteRepository
-                .buscarComFiltros(psicologoId, normalizarStatus(status), termo, termoDigitos, pageable);
+                .buscarComFiltros(normalizarStatus(status), termo, termoDigitos, pageable);
 
-        Map<Long, OffsetDateTime> ultimasSessoes = carregarUltimasSessoes(psicologoId, pagina.getContent());
+        Map<Long, OffsetDateTime> ultimasSessoes = carregarUltimasSessoes(pagina.getContent());
         return pagina.map(p -> PacienteResumoDTO.fromEntity(p, ultimasSessoes.get(p.getId())));
     }
 
     @Transactional(readOnly = true)
     public PacienteResponseDTO buscarPorId(Long id) {
-        Long psicologoId = obterPsicologoAutenticadoId();
-        Paciente paciente = buscarPacienteDoPsicologo(id, psicologoId);
+        obterPsicologoAutenticadoId();
+        Paciente paciente = buscarPacientePorId(id);
         OffsetDateTime ultimaSessao = sessaoRepository
-                .buscarUltimaSessaoDoPaciente(psicologoId, id)
+                .buscarUltimaSessaoDoPaciente(id)
                 .orElse(null);
         return PacienteResponseDTO.fromEntity(paciente, ultimaSessao);
     }
@@ -72,7 +71,7 @@ public class PacienteService {
     @Transactional
     public PacienteResponseDTO atualizar(Long id, PacienteRequestDTO dto) {
         Long psicologoId = obterPsicologoAutenticadoId();
-        Paciente paciente = buscarPacienteDoPsicologo(id, psicologoId);
+        Paciente paciente = buscarPacientePorId(id);
         executarValidacoes(psicologoId, dto, id);
 
         paciente.setNome(dto.nome().trim());
@@ -89,26 +88,23 @@ public class PacienteService {
 
     @Transactional
     public void desativar(Long id) {
-        Paciente paciente = buscarPacienteDoPsicologo(id, obterPsicologoAutenticadoId());
+        obterPsicologoAutenticadoId();
+        Paciente paciente = buscarPacientePorId(id);
         paciente.desativar();
         pacienteRepository.save(paciente);
     }
 
     @Transactional
     public PacienteResponseDTO reativar(Long id) {
-        Paciente paciente = buscarPacienteDoPsicologo(id, obterPsicologoAutenticadoId());
+        obterPsicologoAutenticadoId();
+        Paciente paciente = buscarPacientePorId(id);
         paciente.ativar();
         return PacienteResponseDTO.fromEntity(pacienteRepository.save(paciente));
     }
 
-    private Paciente buscarPacienteDoPsicologo(Long id, Long psicologoId) {
-        return pacienteRepository.findByIdAcessivelPorPsicologo(id, psicologoId)
-                .orElseThrow(() -> {
-                    if (pacienteRepository.existsById(id)) {
-                        return new AcessoNegadoException("Você não possui vínculo com este paciente.");
-                    }
-                    return new RecursoNaoEncontradoException("Paciente não encontrado.");
-                });
+    private Paciente buscarPacientePorId(Long id) {
+        return pacienteRepository.findById(id)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Paciente não encontrado."));
     }
 
     private void executarValidacoes(Long psicologoId, PacienteRequestDTO dto, Long pacienteIdAtual) {
@@ -122,12 +118,12 @@ public class PacienteService {
         return status.trim().toUpperCase();
     }
 
-    private Map<Long, OffsetDateTime> carregarUltimasSessoes(Long psicologoId, List<Paciente> pacientes) {
+    private Map<Long, OffsetDateTime> carregarUltimasSessoes(List<Paciente> pacientes) {
         List<Long> ids = pacientes.stream().map(Paciente::getId).toList();
         if (ids.isEmpty()) {
             return Map.of();
         }
-        return sessaoRepository.buscarUltimaSessaoPorPacientes(psicologoId, ids).stream()
+        return sessaoRepository.buscarUltimaSessaoPorPacientes(ids).stream()
                 .collect(Collectors.toMap(
                         linha -> (Long) linha[0],
                         linha -> (OffsetDateTime) linha[1]

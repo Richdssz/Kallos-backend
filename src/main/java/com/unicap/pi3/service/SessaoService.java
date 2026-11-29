@@ -10,6 +10,7 @@ import com.unicap.pi3.exception.AcessoNegadoException;
 import com.unicap.pi3.exception.RecursoNaoEncontradoException;
 import com.unicap.pi3.exception.RegraNegocioException;
 import com.unicap.pi3.repository.PacienteRepository;
+import com.unicap.pi3.repository.PsicologoRepository;
 import com.unicap.pi3.repository.SessaoRepository;
 import com.unicap.pi3.security.UsuarioAutenticadoProvider;
 import com.unicap.pi3.service.validacao.ValidadorSessao;
@@ -38,6 +39,7 @@ public class SessaoService {
 
     private final SessaoRepository sessaoRepository;
     private final PacienteRepository pacienteRepository;
+    private final PsicologoRepository psicologoRepository;
     private final UsuarioAutenticadoProvider usuarioAutenticadoProvider;
     private final List<ValidadorSessao> validadores;
 
@@ -77,6 +79,7 @@ public class SessaoService {
         OffsetDateTime fimEm = calcularFim(inicioEm, dto.duracaoMinutos());
 
         executarValidacoes(psicologoId, dto.pacienteId(), inicioEm, fimEm, null);
+        vincularPsicologoAoPaciente(dto.pacienteId(), psicologoId);
 
         Sessao nova = Sessao.builder()
                 .pacienteId(dto.pacienteId())
@@ -109,6 +112,7 @@ public class SessaoService {
         }
 
         executarValidacoes(psicologoId, dto.pacienteId(), inicioEm, fimEm, id);
+        vincularPsicologoAoPaciente(dto.pacienteId(), psicologoId);
 
         sessao.setPacienteId(dto.pacienteId());
         sessao.setInicioEm(inicioEm);
@@ -157,13 +161,24 @@ public class SessaoService {
 
     @Transactional(readOnly = true)
     public List<SessaoResponseDTO> listarPorPaciente(Long pacienteId) {
-        Long psicologoId = obterPsicologoAutenticadoId();
+        obterPsicologoAutenticadoId();
         String nomePaciente = buscarNomePaciente(pacienteId);
 
-        return sessaoRepository.findByPacienteIdAndPsicologoIdOrderByInicioEmDesc(pacienteId, psicologoId)
+        return sessaoRepository.findByPacienteIdOrderByInicioEmDesc(pacienteId)
                 .stream()
                 .map(s -> SessaoResponseDTO.fromEntity(s, nomePaciente))
                 .toList();
+    }
+
+    private void vincularPsicologoAoPaciente(Long pacienteId, Long psicologoId) {
+        pacienteRepository.findById(pacienteId).ifPresent(paciente -> {
+            boolean jaVinculado = paciente.getPsicologos().stream()
+                    .anyMatch(p -> psicologoId.equals(p.getId()));
+            if (!jaVinculado) {
+                paciente.getPsicologos().add(psicologoRepository.getReferenceById(psicologoId));
+                pacienteRepository.saveAndFlush(paciente);
+            }
+        });
     }
 
     private void aplicarPagamento(Sessao sessao, String statusPagamento, String formaPagamento) {

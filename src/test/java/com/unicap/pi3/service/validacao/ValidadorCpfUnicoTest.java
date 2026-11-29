@@ -28,10 +28,10 @@ class ValidadorCpfUnicoTest {
     private ValidadorCpfUnico validador;
 
     @Test
-    @DisplayName("Deve lançar ConflitoNegocioException ao cadastrar CPF já existente para o psicólogo")
+    @DisplayName("Deve lançar ConflitoNegocioException ao cadastrar CPF já existente")
     void deveLancarConflitoQuandoCpfJaExisteNoCadastro() {
         PacienteRequestDTO dto = criarDtoComCpf("529.982.247-25");
-        when(pacienteRepository.existsByPsicologoIdAndCpf(2L, "52998224725")).thenReturn(true);
+        when(pacienteRepository.existsByCpf("52998224725")).thenReturn(true);
 
         assertThrows(
                 ConflitoNegocioException.class,
@@ -43,10 +43,10 @@ class ValidadorCpfUnicoTest {
     @DisplayName("Deve permitir atualização quando CPF pertence ao próprio paciente")
     void devePermitirAtualizacaoComMesmoCpfDoProprioPaciente() {
         PacienteRequestDTO dto = criarDtoComCpf("529.982.247-25");
-        when(pacienteRepository.existsByPsicologoIdAndCpfAndIdNot(2L, "52998224725", 10L)).thenReturn(false);
+        when(pacienteRepository.existsByCpfAndIdNot("52998224725", 10L)).thenReturn(false);
 
         assertDoesNotThrow(() -> validador.validar(2L, dto, 10L));
-        verify(pacienteRepository).existsByPsicologoIdAndCpfAndIdNot(2L, "52998224725", 10L);
+        verify(pacienteRepository).existsByCpfAndIdNot("52998224725", 10L);
     }
 
     private PacienteRequestDTO criarDtoComCpf(String cpf) {
