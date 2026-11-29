@@ -5,7 +5,6 @@ import com.unicap.pi3.dto.ProntuarioResponseDTO;
 import com.unicap.pi3.entity.Paciente;
 import com.unicap.pi3.entity.Prontuario;
 import com.unicap.pi3.exception.AcessoNegadoException;
-import com.unicap.pi3.exception.ConflitoNegocioException;
 import com.unicap.pi3.exception.RecursoNaoEncontradoException;
 import com.unicap.pi3.repository.PacienteRepository;
 import com.unicap.pi3.repository.ProntuarioRepository;
@@ -114,12 +113,16 @@ class ProntuarioServiceTest {
     }
 
     @Test
-    void deveImpedirCriarProntuarioDuplicadoParaMesmoPaciente() {
+    void deveReaproveitarProntuarioQuandoJaExistirParaOMesmoPaciente() {
         Prontuario jaExiste = new Prontuario();
+        jaExiste.setId(5L);
         jaExiste.setPacienteId(10L);
 
         when(prontuarioRepository.findByPacienteId(10L)).thenReturn(Optional.of(jaExiste));
 
-        assertThrows(ConflitoNegocioException.class, () -> prontuarioService.criarProntuarioInicial(10L));
+        ProntuarioResponseDTO resposta = prontuarioService.criarProntuarioInicial(10L);
+
+        assertEquals(5L, resposta.getId());
+        verify(prontuarioRepository, never()).save(any(Prontuario.class));
     }
 }
