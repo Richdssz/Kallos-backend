@@ -1,14 +1,20 @@
-
 package com.unicap.pi3.entity;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.ManyToMany;
+import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
 
 import java.time.OffsetDateTime;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 
 @Entity
 @Table(name = "psicologos", schema = "public")
@@ -18,9 +24,6 @@ public class Psicologo {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id")
     private Long id;
-
-    @Column(name = "consultorio_id", nullable = false)
-    private Short consultorioId = 1;
 
     @Column(name = "nome", nullable = false, length = 160)
     private String nome;
@@ -33,6 +36,12 @@ public class Psicologo {
 
     @Column(name = "especialidade", length = 120)
     private String especialidade;
+
+    @ManyToMany(mappedBy = "psicologos", fetch = FetchType.LAZY)
+    private Set<Paciente> pacientes = new HashSet<>();
+
+    @OneToMany(mappedBy = "psicologo", fetch = FetchType.LAZY)
+    private List<Sessao> sessoes = new ArrayList<>();
 
     @Column(name = "criado_em", insertable = false, updatable = false)
     private OffsetDateTime criadoEm;
@@ -49,14 +58,6 @@ public class Psicologo {
 
     public void setId(Long id) {
         this.id = id;
-    }
-
-    public Short getConsultorioId() {
-        return consultorioId;
-    }
-
-    public void setConsultorioId(Short consultorioId) {
-        this.consultorioId = consultorioId;
     }
 
     public String getNome() {
@@ -89,6 +90,22 @@ public class Psicologo {
 
     public void setEspecialidade(String especialidade) {
         this.especialidade = especialidade;
+    }
+
+    public Set<Paciente> getPacientes() {
+        return pacientes;
+    }
+
+    public void setPacientes(Set<Paciente> pacientes) {
+        this.pacientes = pacientes;
+    }
+
+    public List<Sessao> getSessoes() {
+        return sessoes;
+    }
+
+    public void setSessoes(List<Sessao> sessoes) {
+        this.sessoes = sessoes;
     }
 
     public OffsetDateTime getCriadoEm() {

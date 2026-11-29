@@ -1,9 +1,10 @@
-
 package com.unicap.pi3.exception;
 
-public class RecursoNaoEncontradoException extends RuntimeException {
+import org.springframework.http.HttpStatus;
+
+public class RecursoNaoEncontradoException extends NegocioException {
 
     public RecursoNaoEncontradoException(String mensagem) {
-        super(mensagem);
+        super(HttpStatus.NOT_FOUND, mensagem);
     }
 }
