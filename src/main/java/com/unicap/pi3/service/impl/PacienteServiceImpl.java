@@ -11,6 +11,7 @@ import com.unicap.pi3.repository.PsicologoRepository;
 import com.unicap.pi3.repository.SessaoRepository;
 import com.unicap.pi3.security.UsuarioAutenticadoProvider;
 import com.unicap.pi3.service.PacienteService;
+import com.unicap.pi3.service.ProntuarioService;
 import com.unicap.pi3.service.validacao.ValidadorPaciente;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -30,6 +31,7 @@ public class PacienteServiceImpl implements PacienteService {
     private final PacienteRepository pacienteRepository;
     private final PsicologoRepository psicologoRepository;
     private final SessaoRepository sessaoRepository;
+    private final ProntuarioService prontuarioService;
     private final UsuarioAutenticadoProvider usuarioAutenticadoProvider;
     private final List<ValidadorPaciente> validadores;
 
@@ -145,5 +147,6 @@ public class PacienteServiceImpl implements PacienteService {
     }
 
     private void criarProntuarioEVinculoInicial(Paciente paciente) {
+        prontuarioService.criarProntuarioInicial(paciente.getId());
     }
 }

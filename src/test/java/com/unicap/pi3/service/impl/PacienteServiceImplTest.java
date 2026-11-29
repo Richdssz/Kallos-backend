@@ -12,6 +12,7 @@ import com.unicap.pi3.repository.PacienteRepository;
 import com.unicap.pi3.repository.PsicologoRepository;
 import com.unicap.pi3.repository.SessaoRepository;
 import com.unicap.pi3.security.UsuarioAutenticadoProvider;
+import com.unicap.pi3.service.ProntuarioService;
 import com.unicap.pi3.service.validacao.ValidadorPaciente;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -45,6 +46,9 @@ class PacienteServiceImplTest {
     private SessaoRepository sessaoRepository;
 
     @Mock
+    private ProntuarioService prontuarioService;
+
+    @Mock
     private UsuarioAutenticadoProvider usuarioAutenticadoProvider;
 
     @Mock
@@ -58,6 +62,7 @@ class PacienteServiceImplTest {
                 pacienteRepository,
                 psicologoRepository,
                 sessaoRepository,
+                prontuarioService,
                 usuarioAutenticadoProvider,
                 List.of(validador)
         );
@@ -80,6 +85,7 @@ class PacienteServiceImplTest {
         verify(validador).validar(2L, dto, null);
         verify(psicologoRepository).getReferenceById(2L);
         verify(pacienteRepository).save(any(Paciente.class));
+        verify(prontuarioService).criarProntuarioInicial(1L);
         assertEquals(1L, resposta.id());
         assertEquals("Ativo", resposta.status());
     }

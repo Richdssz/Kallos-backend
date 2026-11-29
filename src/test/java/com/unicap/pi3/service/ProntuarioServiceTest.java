@@ -2,15 +2,19 @@ package com.unicap.pi3.service;
 
 import com.unicap.pi3.dto.ProntuarioRequestDTO;
 import com.unicap.pi3.dto.ProntuarioResponseDTO;
+import com.unicap.pi3.entity.Paciente;
 import com.unicap.pi3.entity.Prontuario;
+import com.unicap.pi3.exception.AcessoNegadoException;
+import com.unicap.pi3.exception.ConflitoNegocioException;
+import com.unicap.pi3.exception.RecursoNaoEncontradoException;
+import com.unicap.pi3.repository.PacienteRepository;
 import com.unicap.pi3.repository.ProntuarioRepository;
+import com.unicap.pi3.security.UsuarioAutenticadoProvider;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.http.HttpStatus;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -26,17 +30,28 @@ class ProntuarioServiceTest {
     @Mock
     private ProntuarioRepository prontuarioRepository;
 
+    @Mock
+    private PacienteRepository pacienteRepository;
+
+    @Mock
+    private UsuarioAutenticadoProvider usuarioAutenticadoProvider;
+
     @InjectMocks
     private ProntuarioService prontuarioService;
 
     @Test
-    void deveBuscarProntuarioPorPacienteId() {
+    void deveBuscarProntuarioPorPacienteIdQuandoPsicologoTemVinculo() {
+        Paciente paciente = new Paciente();
+        paciente.setId(10L);
+
         Prontuario prontuario = new Prontuario();
         prontuario.setId(1L);
         prontuario.setPacienteId(10L);
         prontuario.setAbertoEm(LocalDate.of(2025, 3, 14));
         prontuario.setCidPrincipal("F41.1");
 
+        when(usuarioAutenticadoProvider.obterPsicologoId()).thenReturn(2L);
+        when(pacienteRepository.findByIdAcessivelPorPsicologo(10L, 2L)).thenReturn(Optional.of(paciente));
         when(prontuarioRepository.findByPacienteId(10L)).thenReturn(Optional.of(prontuario));
 
         ProntuarioResponseDTO resposta = prontuarioService.buscarPorPacienteId(10L);
@@ -47,18 +62,26 @@ class ProntuarioServiceTest {
     }
 
     @Test
-    void deveRetornar404QuandoProntuarioNaoExistir() {
+    void deveLancar403QuandoPsicologoNaoTemVinculoComPaciente() {
+        when(usuarioAutenticadoProvider.obterPsicologoId()).thenReturn(2L);
+        when(pacienteRepository.findByIdAcessivelPorPsicologo(10L, 2L)).thenReturn(Optional.empty());
+        when(pacienteRepository.existsById(10L)).thenReturn(true);
+
+        assertThrows(AcessoNegadoException.class, () -> prontuarioService.buscarPorPacienteId(10L));
+    }
+
+    @Test
+    void deveLancar404QuandoProntuarioNaoExistir() {
         when(prontuarioRepository.findById(99L)).thenReturn(Optional.empty());
 
-        ResponseStatusException erro = assertThrows(
-                ResponseStatusException.class,
-                () -> prontuarioService.buscarPorId(99L));
-
-        assertEquals(HttpStatus.NOT_FOUND, erro.getStatusCode());
+        assertThrows(RecursoNaoEncontradoException.class, () -> prontuarioService.buscarPorId(99L));
     }
 
     @Test
     void deveAtualizarDadosClinicosDoProntuario() {
+        Paciente paciente = new Paciente();
+        paciente.setId(10L);
+
         Prontuario existente = new Prontuario();
         existente.setId(1L);
         existente.setPacienteId(10L);
@@ -69,6 +92,8 @@ class ProntuarioServiceTest {
         dto.setCidPrincipal("F41.1");
         dto.setDescricaoCidPrincipal("Ansiedade generalizada");
 
+        when(usuarioAutenticadoProvider.obterPsicologoId()).thenReturn(2L);
+        when(pacienteRepository.findByIdAcessivelPorPsicologo(10L, 2L)).thenReturn(Optional.of(paciente));
         when(prontuarioRepository.findById(1L)).thenReturn(Optional.of(existente));
         when(prontuarioRepository.save(any(Prontuario.class))).thenAnswer(inv -> inv.getArgument(0));
 
@@ -95,10 +120,6 @@ class ProntuarioServiceTest {
 
         when(prontuarioRepository.findByPacienteId(10L)).thenReturn(Optional.of(jaExiste));
 
-        ResponseStatusException erro = assertThrows(
-                ResponseStatusException.class,
-                () -> prontuarioService.criarProntuarioInicial(10L));
-
-        assertEquals(HttpStatus.CONFLICT, erro.getStatusCode());
+        assertThrows(ConflitoNegocioException.class, () -> prontuarioService.criarProntuarioInicial(10L));
     }
 }

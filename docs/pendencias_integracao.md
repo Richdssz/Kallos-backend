@@ -9,7 +9,7 @@ Lista de pontos de integração entre os módulos do time (atualizada após merg
 - [x] **Autenticação JWT — `psicologoId` dinâmico** (`UsuarioAutenticadoProvider` lendo `SecurityContextHolder` + `UsuarioRepository`).
 - [x] **Vínculo N:N em `psicologo_pacientes`** (`@ManyToMany` + `@JoinTable` em `Paciente`, gravado automaticamente no `cadastrar` e verificado em `PacienteRepository`).
 - [x] **Preencher `ultimaSessao` nos DTOs de paciente** (`PacienteResponseDTO` e `PacienteResumoDTO` consultando `SessaoRepository`).
-- [ ] **Criação automática de `Prontuario` (`1:1`) no cadastro** (`Micael Barros` — `RF-B15`, `RF-B43`): preencher `PacienteServiceImpl.criarProntuarioEVinculoInicial(Paciente)` assim que o PR #1 (`Prontuario`) for mesclado na `main`.
+- [x] **Criação automática de `Prontuario` (`1:1`) no cadastro** (`Micael Barros` — `RF-B15`, `RF-B43`): implementado em `PacienteServiceImpl.criarProntuarioEVinculoInicial(Paciente)` chamando `ProntuarioService.criarProntuarioInicial(Long)` e mapeado `@OneToOne` em `Prontuario`.
 
 ---
 
