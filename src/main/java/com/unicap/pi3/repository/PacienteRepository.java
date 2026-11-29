@@ -1,14 +1,13 @@
 package com.unicap.pi3.repository;
 
-import org.springframework.data.domain.Pageable;
+import com.unicap.pi3.entity.Paciente;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
-import com.unicap.pi3.entity.Paciente;
-import java.util.List;
 import java.util.Optional;
 
 @Repository
@@ -21,8 +20,17 @@ public interface PacienteRepository extends JpaRepository<Paciente, Long> {
     Optional<Paciente> findByIdAndPsicologoId(Long id, Long psicologoId);
 
     @Query("""
-            SELECT p FROM Paciente p
-            WHERE p.psicologoId = :psicologoId
+            SELECT DISTINCT p FROM Paciente p
+            LEFT JOIN p.psicologos ps
+            WHERE p.id = :id
+              AND (p.psicologoId = :psicologoId OR ps.id = :psicologoId)
+            """)
+    Optional<Paciente> findByIdAcessivelPorPsicologo(@Param("id") Long id, @Param("psicologoId") Long psicologoId);
+
+    @Query("""
+            SELECT DISTINCT p FROM Paciente p
+            LEFT JOIN p.psicologos ps
+            WHERE (p.psicologoId = :psicologoId OR ps.id = :psicologoId)
               AND (:status = '' OR p.status = :status)
               AND (
                 :termo = ''
@@ -30,6 +38,11 @@ public interface PacienteRepository extends JpaRepository<Paciente, Long> {
                 OR (:termoDigitos <> '' AND p.cpf LIKE CONCAT('%', :termoDigitos, '%'))
               )
             """)
-    Page<Paciente> buscarComFiltros(@Param("psicologoId") Long psicologoId, @Param("status") String status,
-            @Param("termo") String termo, @Param("termoDigitos") String termoDigitos, Pageable pageable);
+    Page<Paciente> buscarComFiltros(
+            @Param("psicologoId") Long psicologoId,
+            @Param("status") String status,
+            @Param("termo") String termo,
+            @Param("termoDigitos") String termoDigitos,
+            Pageable pageable
+    );
 }

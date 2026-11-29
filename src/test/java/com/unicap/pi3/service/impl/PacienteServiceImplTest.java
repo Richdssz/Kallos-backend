@@ -5,9 +5,13 @@ import com.unicap.pi3.dto.PacienteRequestDTO;
 import com.unicap.pi3.dto.PacienteResponseDTO;
 import com.unicap.pi3.entity.Endereco;
 import com.unicap.pi3.entity.Paciente;
+import com.unicap.pi3.entity.Psicologo;
 import com.unicap.pi3.exception.AcessoNegadoException;
 import com.unicap.pi3.exception.RecursoNaoEncontradoException;
 import com.unicap.pi3.repository.PacienteRepository;
+import com.unicap.pi3.repository.PsicologoRepository;
+import com.unicap.pi3.repository.SessaoRepository;
+import com.unicap.pi3.security.UsuarioAutenticadoProvider;
 import com.unicap.pi3.service.validacao.ValidadorPaciente;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -35,25 +39,46 @@ class PacienteServiceImplTest {
     private PacienteRepository pacienteRepository;
 
     @Mock
+    private PsicologoRepository psicologoRepository;
+
+    @Mock
+    private SessaoRepository sessaoRepository;
+
+    @Mock
+    private UsuarioAutenticadoProvider usuarioAutenticadoProvider;
+
+    @Mock
     private ValidadorPaciente validador;
 
     private PacienteServiceImpl service;
 
     @BeforeEach
     void setUp() {
-        service = new PacienteServiceImpl(pacienteRepository, List.of(validador));
+        service = new PacienteServiceImpl(
+                pacienteRepository,
+                psicologoRepository,
+                sessaoRepository,
+                usuarioAutenticadoProvider,
+                List.of(validador)
+        );
+        when(usuarioAutenticadoProvider.obterPsicologoId()).thenReturn(2L);
     }
 
     @Test
-    @DisplayName("Deve cadastrar paciente após executar validadores")
+    @DisplayName("Deve cadastrar paciente vinculando psicólogo no N:N após executar validadores")
     void deveCadastrarPaciente() {
         PacienteRequestDTO dto = criarRequestDto();
+        Psicologo psicologo = new Psicologo();
+        psicologo.setId(2L);
         Paciente salvo = criarPaciente(1L, 2L, "ATIVO");
+
+        when(psicologoRepository.getReferenceById(2L)).thenReturn(psicologo);
         when(pacienteRepository.save(any(Paciente.class))).thenReturn(salvo);
 
         PacienteResponseDTO resposta = service.cadastrar(dto);
 
         verify(validador).validar(2L, dto, null);
+        verify(psicologoRepository).getReferenceById(2L);
         verify(pacienteRepository).save(any(Paciente.class));
         assertEquals(1L, resposta.id());
         assertEquals("Ativo", resposta.status());
@@ -62,7 +87,7 @@ class PacienteServiceImplTest {
     @Test
     @DisplayName("Deve lançar AcessoNegadoException (403) quando paciente pertence a outro psicólogo")
     void deveLancarAcessoNegadoQuandoPacienteDeOutroPsicologo() {
-        when(pacienteRepository.findByIdAndPsicologoId(10L, 2L)).thenReturn(Optional.empty());
+        when(pacienteRepository.findByIdAcessivelPorPsicologo(10L, 2L)).thenReturn(Optional.empty());
         when(pacienteRepository.existsById(10L)).thenReturn(true);
 
         assertThrows(AcessoNegadoException.class, () -> service.buscarPorId(10L));
@@ -71,7 +96,7 @@ class PacienteServiceImplTest {
     @Test
     @DisplayName("Deve lançar RecursoNaoEncontradoException (404) quando paciente não existe")
     void deveLancarRecursoNaoEncontradoQuandoPacienteNaoExiste() {
-        when(pacienteRepository.findByIdAndPsicologoId(99L, 2L)).thenReturn(Optional.empty());
+        when(pacienteRepository.findByIdAcessivelPorPsicologo(99L, 2L)).thenReturn(Optional.empty());
         when(pacienteRepository.existsById(99L)).thenReturn(false);
 
         assertThrows(RecursoNaoEncontradoException.class, () -> service.buscarPorId(99L));
@@ -81,7 +106,7 @@ class PacienteServiceImplTest {
     @DisplayName("Deve desativar e reativar paciente logicamente")
     void deveDesativarEReativarPaciente() {
         Paciente paciente = criarPaciente(1L, 2L, "ATIVO");
-        when(pacienteRepository.findByIdAndPsicologoId(1L, 2L)).thenReturn(Optional.of(paciente));
+        when(pacienteRepository.findByIdAcessivelPorPsicologo(1L, 2L)).thenReturn(Optional.of(paciente));
         when(pacienteRepository.save(paciente)).thenReturn(paciente);
 
         service.desativar(1L);

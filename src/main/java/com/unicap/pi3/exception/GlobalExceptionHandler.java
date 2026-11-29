@@ -2,9 +2,11 @@ package com.unicap.pi3.exception;
 
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -59,6 +61,24 @@ public class GlobalExceptionHandler {
                         HttpServletRequest request) {
                 return buildResponse(HttpStatus.METHOD_NOT_ALLOWED, "Método HTTP não suportado para esta rota.",
                                 request, null);
+        }
+
+        @ExceptionHandler(AccessDeniedException.class)
+        public ResponseEntity<ErroResponseDTO> handleAccessDenied(
+                        AccessDeniedException ex,
+                        HttpServletRequest request) {
+                String mensagem = (ex.getMessage() != null && !ex.getMessage().isBlank())
+                                ? ex.getMessage()
+                                : "Acesso negado.";
+                return buildResponse(HttpStatus.FORBIDDEN, mensagem, request, null);
+        }
+
+        @ExceptionHandler(DataIntegrityViolationException.class)
+        public ResponseEntity<ErroResponseDTO> handleDataIntegrity(
+                        DataIntegrityViolationException ex,
+                        HttpServletRequest request) {
+                log.warn("Violação de integridade em {} {}", request.getMethod(), request.getRequestURI(), ex);
+                return buildResponse(HttpStatus.CONFLICT, "Conflito de integridade nos dados informados.", request, null);
         }
 
         @ExceptionHandler(Exception.class)

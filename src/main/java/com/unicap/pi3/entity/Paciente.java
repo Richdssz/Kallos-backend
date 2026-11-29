@@ -2,6 +2,10 @@ package com.unicap.pi3.entity;
 
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.JdbcTypeCode;
@@ -10,9 +14,15 @@ import org.hibernate.type.SqlTypes;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.JoinTable;
+import jakarta.persistence.ManyToMany;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -35,6 +45,23 @@ public class Paciente {
 
     @Column(name = "psicologo_id", nullable = false)
     private Long psicologoId;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "psicologo_id", insertable = false, updatable = false)
+    private Psicologo psicologoResponsavel;
+
+    @Builder.Default
+    @ManyToMany(fetch = FetchType.LAZY)
+    @JoinTable(
+            name = "psicologo_pacientes",
+            joinColumns = @JoinColumn(name = "paciente_id"),
+            inverseJoinColumns = @JoinColumn(name = "psicologo_id")
+    )
+    private Set<Psicologo> psicologos = new HashSet<>();
+
+    @Builder.Default
+    @OneToMany(mappedBy = "paciente", fetch = FetchType.LAZY)
+    private List<Sessao> sessoes = new ArrayList<>();
 
     @Column(nullable = false)
     private String nome;

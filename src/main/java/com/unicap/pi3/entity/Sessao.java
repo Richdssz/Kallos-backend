@@ -2,9 +2,12 @@ package com.unicap.pi3.entity;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -33,8 +36,16 @@ public class Sessao {
     @Column(name = "paciente_id", nullable = false)
     private Long pacienteId;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "paciente_id", insertable = false, updatable = false)
+    private Paciente paciente;
+
     @Column(name = "psicologo_id", nullable = false)
     private Long psicologoId;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "psicologo_id", insertable = false, updatable = false)
+    private Psicologo psicologo;
 
     @Column(name = "inicio_em", nullable = false)
     private OffsetDateTime inicioEm;

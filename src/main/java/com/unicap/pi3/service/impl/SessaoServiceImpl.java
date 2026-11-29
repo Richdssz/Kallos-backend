@@ -11,6 +11,7 @@ import com.unicap.pi3.exception.RecursoNaoEncontradoException;
 import com.unicap.pi3.exception.RegraNegocioException;
 import com.unicap.pi3.repository.PacienteRepository;
 import com.unicap.pi3.repository.SessaoRepository;
+import com.unicap.pi3.security.UsuarioAutenticadoProvider;
 import com.unicap.pi3.service.SessaoService;
 import com.unicap.pi3.service.validacao.ValidadorSessao;
 import lombok.RequiredArgsConstructor;
@@ -38,6 +39,7 @@ public class SessaoServiceImpl implements SessaoService {
 
     private final SessaoRepository sessaoRepository;
     private final PacienteRepository pacienteRepository;
+    private final UsuarioAutenticadoProvider usuarioAutenticadoProvider;
     private final List<ValidadorSessao> validadores;
 
     @Override
@@ -251,7 +253,6 @@ public class SessaoServiceImpl implements SessaoService {
     }
 
     private Long obterPsicologoAutenticadoId() {
-        // TODO: substituir pelo ID do psicólogo autenticado via JWT quando o módulo de auth for integrado.
-        return 2L;
+        return usuarioAutenticadoProvider.obterPsicologoId();
     }
 }

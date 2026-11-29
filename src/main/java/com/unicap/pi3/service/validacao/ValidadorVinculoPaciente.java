@@ -18,8 +18,7 @@ public class ValidadorVinculoPaciente implements ValidadorSessao {
 
     @Override
     public void validar(Long psicologoId, Long pacienteId, OffsetDateTime inicioEm, OffsetDateTime fimEm, Long sessaoIdAtual) {
-        // TODO: validar vínculo ativo na tabela abordagem (RF-B31) quando o módulo de Abordagem for integrado.
-        Paciente paciente = pacienteRepository.findByIdAndPsicologoId(pacienteId, psicologoId)
+        Paciente paciente = pacienteRepository.findByIdAcessivelPorPsicologo(pacienteId, psicologoId)
                 .orElseThrow(() -> {
                     if (pacienteRepository.existsById(pacienteId)) {
                         return new AcessoNegadoException("Você não possui vínculo ativo com este paciente.");
