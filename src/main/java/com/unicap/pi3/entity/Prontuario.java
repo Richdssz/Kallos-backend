@@ -24,16 +24,16 @@ public class Prontuario {
     @Column(name = "observacoes_gerais", columnDefinition = "TEXT")
     private String observacoesGerais;
 
-    @Column(name = "cid_principal", length = 20)
+    @Column(name = "cid_principal", length = 12)
     private String cidPrincipal;
 
-    @Column(name = "descricao_cid_principal")
+    @Column(name = "descricao_cid_principal", length = 240)
     private String descricaoCidPrincipal;
 
-    @Column(name = "cid_secundario", length = 20)
+    @Column(name = "cid_secundario", length = 12)
     private String cidSecundario;
 
-    @Column(name = "descricao_cid_secundario")
+    @Column(name = "descricao_cid_secundario", length = 240)
     private String descricaoCidSecundario;
 
     @Column(name = "criado_em", updatable = false)
