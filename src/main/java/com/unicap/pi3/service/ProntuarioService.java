@@ -4,6 +4,7 @@ import com.unicap.pi3.dto.ProntuarioRequestDTO;
 import com.unicap.pi3.dto.ProntuarioResponseDTO;
 import com.unicap.pi3.entity.Prontuario;
 import com.unicap.pi3.repository.ProntuarioRepository;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -15,6 +16,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 @Service
+@RequiredArgsConstructor
 public class ProntuarioService {
 
     private final ProntuarioRepository prontuarioRepository;
@@ -29,10 +31,6 @@ public class ProntuarioService {
             "F40.1 — Fobias sociais",
             "F90.0 — TDAH",
             "Z73.0 — Esgotamento (Burnout)");
-
-    public ProntuarioService(ProntuarioRepository prontuarioRepository) {
-        this.prontuarioRepository = prontuarioRepository;
-    }
 
     @Transactional
     public ProntuarioResponseDTO criarProntuarioInicial(Long pacienteId) {

@@ -6,6 +6,7 @@ import com.unicap.pi3.service.ProntuarioService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -13,14 +14,11 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api")
+@RequiredArgsConstructor
 @Tag(name = "Prontuários e CID", description = "Consulta e edição de prontuários clínicos e busca no catálogo CID-10")
 public class ProntuarioController {
 
     private final ProntuarioService prontuarioService;
-
-    public ProntuarioController(ProntuarioService prontuarioService) {
-        this.prontuarioService = prontuarioService;
-    }
 
     @Operation(summary = "Consultar prontuário pelo ID do paciente")
     @GetMapping("/prontuarios/paciente/{pacienteId}")
