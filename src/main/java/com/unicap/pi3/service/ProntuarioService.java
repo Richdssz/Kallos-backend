@@ -4,7 +4,6 @@ import com.unicap.pi3.dto.ProntuarioRequestDTO;
 import com.unicap.pi3.dto.ProntuarioResponseDTO;
 import com.unicap.pi3.entity.Prontuario;
 import com.unicap.pi3.exception.AcessoNegadoException;
-import com.unicap.pi3.exception.ConflitoNegocioException;
 import com.unicap.pi3.exception.RecursoNaoEncontradoException;
 import com.unicap.pi3.repository.PacienteRepository;
 import com.unicap.pi3.repository.ProntuarioRepository;
@@ -39,17 +38,16 @@ public class ProntuarioService {
 
     @Transactional
     public ProntuarioResponseDTO criarProntuarioInicial(Long pacienteId) {
-        if (prontuarioRepository.findByPacienteId(pacienteId).isPresent()) {
-            throw new ConflitoNegocioException("Este paciente já possui prontuário cadastrado.");
-        }
-
-        Prontuario novo = new Prontuario();
-        novo.setPacienteId(pacienteId);
-        novo.setAbertoEm(LocalDate.now());
-        novo.setCriadoEm(OffsetDateTime.now());
-        novo.setAtualizadoEm(OffsetDateTime.now());
-
-        return converterParaDTO(prontuarioRepository.save(novo));
+        return prontuarioRepository.findByPacienteId(pacienteId)
+                .map(this::converterParaDTO)
+                .orElseGet(() -> {
+                    Prontuario novo = new Prontuario();
+                    novo.setPacienteId(pacienteId);
+                    novo.setAbertoEm(LocalDate.now());
+                    novo.setCriadoEm(OffsetDateTime.now());
+                    novo.setAtualizadoEm(OffsetDateTime.now());
+                    return converterParaDTO(prontuarioRepository.save(novo));
+                });
     }
 
     @Transactional(readOnly = true)
