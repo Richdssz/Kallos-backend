@@ -9,7 +9,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.util.ArrayList;
 import java.util.List;
 
 @Service
@@ -32,6 +34,22 @@ public class ProntuarioService {
         this.prontuarioRepository = prontuarioRepository;
     }
 
+    @Transactional
+    public ProntuarioResponseDTO criarProntuarioInicial(Long pacienteId) {
+        if (prontuarioRepository.findByPacienteId(pacienteId).isPresent()) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT, "Este paciente já possui prontuário cadastrado.");
+        }
+
+        Prontuario novo = new Prontuario();
+        novo.setPacienteId(pacienteId);
+        novo.setAbertoEm(LocalDate.now());
+        novo.setCriadoEm(OffsetDateTime.now());
+        novo.setAtualizadoEm(OffsetDateTime.now());
+
+        return converterParaDTO(prontuarioRepository.save(novo));
+    }
+
     @Transactional(readOnly = true)
     public ProntuarioResponseDTO buscarPorPacienteId(Long pacienteId) {
         Prontuario prontuario = prontuarioRepository.findByPacienteId(pacienteId)
@@ -43,18 +61,12 @@ public class ProntuarioService {
 
     @Transactional(readOnly = true)
     public ProntuarioResponseDTO buscarPorId(Long id) {
-        Prontuario prontuario = prontuarioRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND, "Prontuário não encontrado."));
-
-        return converterParaDTO(prontuario);
+        return converterParaDTO(buscarEntidade(id));
     }
 
     @Transactional
     public ProntuarioResponseDTO atualizar(Long id, ProntuarioRequestDTO dto) {
-        Prontuario prontuario = prontuarioRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND, "Prontuário não encontrado."));
+        Prontuario prontuario = buscarEntidade(id);
 
         prontuario.setAnamnese(dto.getAnamnese());
         prontuario.setObservacoesGerais(dto.getObservacoesGerais());
@@ -72,10 +84,23 @@ public class ProntuarioService {
         if (termo == null || termo.isBlank()) {
             return CATALOGO_CID;
         }
+
         String filtro = termo.toLowerCase();
-        return CATALOGO_CID.stream()
-            .filter(cid -> cid.toLowerCase().contains(filtro))
-            .toList();
+        List<String> resultados = new ArrayList<>();
+
+        for (String cid : CATALOGO_CID) {
+            if (cid.toLowerCase().contains(filtro)) {
+                resultados.add(cid);
+            }
+        }
+
+        return resultados;
+    }
+
+    private Prontuario buscarEntidade(Long id) {
+        return prontuarioRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Prontuário não encontrado."));
     }
 
     private ProntuarioResponseDTO converterParaDTO(Prontuario p) {
