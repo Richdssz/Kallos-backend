@@ -1,4 +1,4 @@
-package com.unicap.pi3.service.impl;
+package com.unicap.pi3.service;
 
 import com.unicap.pi3.dto.EnderecoDTO;
 import com.unicap.pi3.dto.PacienteRequestDTO;
@@ -33,7 +33,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
-class PacienteServiceImplTest {
+class PacienteServiceTest {
 
     @Mock
     private PacienteRepository pacienteRepository;
@@ -45,19 +45,23 @@ class PacienteServiceImplTest {
     private SessaoRepository sessaoRepository;
 
     @Mock
+    private ProntuarioService prontuarioService;
+
+    @Mock
     private UsuarioAutenticadoProvider usuarioAutenticadoProvider;
 
     @Mock
     private ValidadorPaciente validador;
 
-    private PacienteServiceImpl service;
+    private PacienteService service;
 
     @BeforeEach
     void setUp() {
-        service = new PacienteServiceImpl(
+        service = new PacienteService(
                 pacienteRepository,
                 psicologoRepository,
                 sessaoRepository,
+                prontuarioService,
                 usuarioAutenticadoProvider,
                 List.of(validador)
         );
@@ -80,6 +84,7 @@ class PacienteServiceImplTest {
         verify(validador).validar(2L, dto, null);
         verify(psicologoRepository).getReferenceById(2L);
         verify(pacienteRepository).save(any(Paciente.class));
+        verify(prontuarioService).criarProntuarioInicial(1L);
         assertEquals(1L, resposta.id());
         assertEquals("Ativo", resposta.status());
     }
