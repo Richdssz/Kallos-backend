@@ -15,6 +15,10 @@ public class Prontuario {
     @Column(name = "paciente_id", nullable = false, unique = true)
     private Long pacienteId;
 
+    @OneToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "paciente_id", insertable = false, updatable = false)
+    private Paciente paciente;
+
     @Column(name = "aberto_em", nullable = false)
     private LocalDate abertoEm = LocalDate.now();
 
@@ -59,6 +63,14 @@ public class Prontuario {
 
     public void setPacienteId(Long pacienteId) {
         this.pacienteId = pacienteId;
+    }
+
+    public Paciente getPaciente() {
+        return paciente;
+    }
+
+    public void setPaciente(Paciente paciente) {
+        this.paciente = paciente;
     }
 
     public LocalDate getAbertoEm() {

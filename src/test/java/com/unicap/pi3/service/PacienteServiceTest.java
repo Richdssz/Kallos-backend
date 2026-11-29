@@ -12,6 +12,7 @@ import com.unicap.pi3.repository.PacienteRepository;
 import com.unicap.pi3.repository.PsicologoRepository;
 import com.unicap.pi3.repository.SessaoRepository;
 import com.unicap.pi3.security.UsuarioAutenticadoProvider;
+import com.unicap.pi3.service.ProntuarioService;
 import com.unicap.pi3.service.validacao.ValidadorPaciente;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;

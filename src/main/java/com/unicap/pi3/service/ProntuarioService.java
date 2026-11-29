@@ -3,12 +3,14 @@ package com.unicap.pi3.service;
 import com.unicap.pi3.dto.ProntuarioRequestDTO;
 import com.unicap.pi3.dto.ProntuarioResponseDTO;
 import com.unicap.pi3.entity.Prontuario;
+import com.unicap.pi3.exception.AcessoNegadoException;
+import com.unicap.pi3.exception.RecursoNaoEncontradoException;
+import com.unicap.pi3.repository.PacienteRepository;
 import com.unicap.pi3.repository.ProntuarioRepository;
+import com.unicap.pi3.security.UsuarioAutenticadoProvider;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
@@ -20,6 +22,8 @@ import java.util.List;
 public class ProntuarioService {
 
     private final ProntuarioRepository prontuarioRepository;
+    private final PacienteRepository pacienteRepository;
+    private final UsuarioAutenticadoProvider usuarioAutenticadoProvider;
 
     private static final List<String> CATALOGO_CID = List.of(
             "F41.1 — Ansiedade generalizada",
@@ -34,37 +38,40 @@ public class ProntuarioService {
 
     @Transactional
     public ProntuarioResponseDTO criarProntuarioInicial(Long pacienteId) {
-        if (prontuarioRepository.findByPacienteId(pacienteId).isPresent()) {
-            throw new ResponseStatusException(
-                    HttpStatus.CONFLICT, "Este paciente já possui prontuário cadastrado.");
-        }
-
-        Prontuario novo = new Prontuario();
-        novo.setPacienteId(pacienteId);
-        novo.setAbertoEm(LocalDate.now());
-        novo.setCriadoEm(OffsetDateTime.now());
-        novo.setAtualizadoEm(OffsetDateTime.now());
-
-        return converterParaDTO(prontuarioRepository.save(novo));
+        return prontuarioRepository.findByPacienteId(pacienteId)
+                .map(this::converterParaDTO)
+                .orElseGet(() -> {
+                    Prontuario novo = new Prontuario();
+                    novo.setPacienteId(pacienteId);
+                    novo.setAbertoEm(LocalDate.now());
+                    novo.setCriadoEm(OffsetDateTime.now());
+                    novo.setAtualizadoEm(OffsetDateTime.now());
+                    return converterParaDTO(prontuarioRepository.save(novo));
+                });
     }
 
     @Transactional(readOnly = true)
     public ProntuarioResponseDTO buscarPorPacienteId(Long pacienteId) {
+        validarAcessoAoPaciente(pacienteId);
+
         Prontuario prontuario = prontuarioRepository.findByPacienteId(pacienteId)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND, "Prontuário não encontrado para este paciente."));
+                .orElseThrow(() -> new RecursoNaoEncontradoException(
+                        "Prontuário não encontrado para este paciente."));
 
         return converterParaDTO(prontuario);
     }
 
     @Transactional(readOnly = true)
     public ProntuarioResponseDTO buscarPorId(Long id) {
-        return converterParaDTO(buscarEntidade(id));
+        Prontuario prontuario = buscarEntidade(id);
+        validarAcessoAoPaciente(prontuario.getPacienteId());
+        return converterParaDTO(prontuario);
     }
 
     @Transactional
     public ProntuarioResponseDTO atualizar(Long id, ProntuarioRequestDTO dto) {
         Prontuario prontuario = buscarEntidade(id);
+        validarAcessoAoPaciente(prontuario.getPacienteId());
 
         prontuario.setAnamnese(dto.getAnamnese());
         prontuario.setObservacoesGerais(dto.getObservacoesGerais());
@@ -95,10 +102,23 @@ public class ProntuarioService {
         return resultados;
     }
 
+    private void validarAcessoAoPaciente(Long pacienteId) {
+        Long psicologoId = usuarioAutenticadoProvider.obterPsicologoId();
+        boolean possuiVinculo = pacienteRepository
+                .findByIdAcessivelPorPsicologo(pacienteId, psicologoId)
+                .isPresent();
+
+        if (!possuiVinculo) {
+            if (pacienteRepository.existsById(pacienteId)) {
+                throw new AcessoNegadoException("Você não possui vínculo ativo com este paciente.");
+            }
+            throw new RecursoNaoEncontradoException("Paciente não encontrado.");
+        }
+    }
+
     private Prontuario buscarEntidade(Long id) {
         return prontuarioRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND, "Prontuário não encontrado."));
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Prontuário não encontrado."));
     }
 
     private ProntuarioResponseDTO converterParaDTO(Prontuario p) {
