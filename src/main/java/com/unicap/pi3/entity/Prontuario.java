@@ -1,6 +1,8 @@
 package com.unicap.pi3.entity;
 
 import jakarta.persistence.*;
+import java.util.ArrayList;
+import java.util.List;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
@@ -21,8 +23,7 @@ public class Prontuario {
     @JoinColumn(name = "paciente_id", insertable = false, updatable = false)
     private Paciente paciente;
 
-    @OneToMany(fetch = FetchType.LAZY)
-    @JoinColumn(name = "prontuario_id", insertable = false, updatable = false)
+    @OneToMany(mappedBy = "prontuario", fetch = FetchType.LAZY)
     private List<Evolucao> evolucoes = new ArrayList<>();
 
     @Column(name = "aberto_em", nullable = false)
