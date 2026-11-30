@@ -17,6 +17,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.util.Optional;
 import java.util.UUID;
@@ -330,21 +331,26 @@ void psicologoDeveAtualizarProprioEmail() {
     when(usuarioRepository.save(psicologo))
             .thenReturn(psicologo);
 
-    UsuarioResponseDTO resposta =
-            usuarioService.atualizarUsuario(
-                    psicologoId,
-                    psicologoId,
-                    dados
-            );
+    TransactionSynchronizationManager.initSynchronization();
+    try {
+        UsuarioResponseDTO resposta =
+                usuarioService.atualizarUsuario(
+                        psicologoId,
+                        psicologoId,
+                        dados
+                );
 
-    assertEquals("novo@email.com", psicologo.getEmail());
-    assertEquals("novo@email.com", resposta.getEmail());
+        assertEquals("novo@email.com", psicologo.getEmail());
+        assertEquals("novo@email.com", resposta.getEmail());
 
-    verify(supabaseAuthService).atualizarEmail(
-            psicologoId,
-            "novo@email.com"
-    );
+        verify(supabaseAuthService).atualizarEmail(
+                psicologoId,
+                "novo@email.com"
+        );
 
-    verify(usuarioRepository).save(psicologo);
+        verify(usuarioRepository).save(psicologo);
+    } finally {
+        TransactionSynchronizationManager.clearSynchronization();
+    }
 }
 }
