@@ -17,7 +17,7 @@ public interface SessaoRepository extends JpaRepository<Sessao, Long> {
 
     Optional<Sessao> findByIdAndPsicologoId(Long id, Long psicologoId);
 
-    List<Sessao> findByPacienteIdOrderByInicioEmDesc(Long pacienteId);
+    List<Sessao> findByPacienteIdAndPsicologoIdOrderByInicioEmDesc(Long pacienteId, Long psicologoId);
 
     @Query("""
             SELECT s FROM Sessao s
@@ -54,19 +54,23 @@ public interface SessaoRepository extends JpaRepository<Sessao, Long> {
     @Query("""
             SELECT s.pacienteId, MAX(s.inicioEm)
             FROM Sessao s
-            WHERE s.pacienteId IN :pacienteIds
+            WHERE s.psicologoId = :psicologoId
+              AND s.pacienteId IN :pacienteIds
             GROUP BY s.pacienteId
             """)
     List<Object[]> buscarUltimaSessaoPorPacientes(
+            @Param("psicologoId") Long psicologoId,
             @Param("pacienteIds") Collection<Long> pacienteIds
     );
 
     @Query("""
             SELECT MAX(s.inicioEm)
             FROM Sessao s
-            WHERE s.pacienteId = :pacienteId
+            WHERE s.psicologoId = :psicologoId
+              AND s.pacienteId = :pacienteId
             """)
     Optional<OffsetDateTime> buscarUltimaSessaoDoPaciente(
+            @Param("psicologoId") Long psicologoId,
             @Param("pacienteId") Long pacienteId
     );
 

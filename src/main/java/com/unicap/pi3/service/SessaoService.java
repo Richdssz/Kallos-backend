@@ -161,10 +161,10 @@ public class SessaoService {
 
     @Transactional(readOnly = true)
     public List<SessaoResponseDTO> listarPorPaciente(Long pacienteId) {
-        obterPsicologoAutenticadoId();
+        Long psicologoId = obterPsicologoAutenticadoId();
         String nomePaciente = buscarNomePaciente(pacienteId);
 
-        return sessaoRepository.findByPacienteIdOrderByInicioEmDesc(pacienteId)
+        return sessaoRepository.findByPacienteIdAndPsicologoIdOrderByInicioEmDesc(pacienteId, psicologoId)
                 .stream()
                 .map(s -> SessaoResponseDTO.fromEntity(s, nomePaciente))
                 .toList();

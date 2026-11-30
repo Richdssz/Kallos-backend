@@ -94,7 +94,7 @@ class PacienteServiceTest {
     void devePermitirBuscarPacienteDeOutroPsicologo() {
         Paciente paciente = criarPaciente(10L, 99L, "ATIVO");
         when(pacienteRepository.findById(10L)).thenReturn(Optional.of(paciente));
-        when(sessaoRepository.buscarUltimaSessaoDoPaciente(10L)).thenReturn(Optional.empty());
+        when(sessaoRepository.buscarUltimaSessaoDoPaciente(2L, 10L)).thenReturn(Optional.empty());
 
         PacienteResponseDTO resposta = service.buscarPorId(10L);
 

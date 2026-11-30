@@ -22,6 +22,14 @@ public interface PacienteRepository extends JpaRepository<Paciente, Long> {
     boolean existsByCpfAndIdNot(String cpf, Long id);
 
     @Query("""
+            SELECT COUNT(p) > 0 FROM Paciente p
+            LEFT JOIN p.psicologos ps
+            WHERE p.id = :pacienteId
+              AND (p.psicologoId = :psicologoId OR ps.id = :psicologoId)
+            """)
+    boolean possuiVinculoComPsicologo(@Param("pacienteId") Long pacienteId, @Param("psicologoId") Long psicologoId);
+
+    @Query("""
             SELECT p FROM Paciente p
             WHERE (:status = '' OR p.status = :status)
               AND (

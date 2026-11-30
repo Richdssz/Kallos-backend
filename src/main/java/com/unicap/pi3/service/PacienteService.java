@@ -34,23 +34,23 @@ public class PacienteService {
 
     @Transactional(readOnly = true)
     public Page<PacienteResumoDTO> listar(String busca, String status, Pageable pageable) {
-        obterPsicologoAutenticadoId();
+        Long psicologoId = obterPsicologoAutenticadoId();
         String termo = (busca == null || busca.isBlank()) ? "" : busca.trim();
         String termoDigitos = termo.isEmpty() ? "" : termo.replaceAll("\\D", "");
 
         Page<Paciente> pagina = pacienteRepository
                 .buscarComFiltros(normalizarStatus(status), termo, termoDigitos, pageable);
 
-        Map<Long, OffsetDateTime> ultimasSessoes = carregarUltimasSessoes(pagina.getContent());
+        Map<Long, OffsetDateTime> ultimasSessoes = carregarUltimasSessoes(psicologoId, pagina.getContent());
         return pagina.map(p -> PacienteResumoDTO.fromEntity(p, ultimasSessoes.get(p.getId())));
     }
 
     @Transactional(readOnly = true)
     public PacienteResponseDTO buscarPorId(Long id) {
-        obterPsicologoAutenticadoId();
+        Long psicologoId = obterPsicologoAutenticadoId();
         Paciente paciente = buscarPacientePorId(id);
         OffsetDateTime ultimaSessao = sessaoRepository
-                .buscarUltimaSessaoDoPaciente(id)
+                .buscarUltimaSessaoDoPaciente(psicologoId, id)
                 .orElse(null);
         return PacienteResponseDTO.fromEntity(paciente, ultimaSessao);
     }
@@ -118,12 +118,12 @@ public class PacienteService {
         return status.trim().toUpperCase();
     }
 
-    private Map<Long, OffsetDateTime> carregarUltimasSessoes(List<Paciente> pacientes) {
+    private Map<Long, OffsetDateTime> carregarUltimasSessoes(Long psicologoId, List<Paciente> pacientes) {
         List<Long> ids = pacientes.stream().map(Paciente::getId).toList();
         if (ids.isEmpty()) {
             return Map.of();
         }
-        return sessaoRepository.buscarUltimaSessaoPorPacientes(ids).stream()
+        return sessaoRepository.buscarUltimaSessaoPorPacientes(psicologoId, ids).stream()
                 .collect(Collectors.toMap(
                         linha -> (Long) linha[0],
                         linha -> (OffsetDateTime) linha[1]

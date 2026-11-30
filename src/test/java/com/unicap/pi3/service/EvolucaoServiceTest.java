@@ -112,9 +112,9 @@ class EvolucaoServiceTest {
     }
 
     @Test
-    void listaSomenteHistoricoDoProntuarioEmOrdemCronologica() {
+    void listaSomenteHistoricoDasSessoesDoPsicologoEmOrdemCronologica() {
         permitirAcesso();
-        when(evolucaoRepository.findByProntuarioId(eq(20L), any(Pageable.class)))
+        when(evolucaoRepository.findByProntuarioIdAndPsicologoId(eq(20L), eq(2L), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of(new Evolucao(20L, 30L, "Texto"))));
 
         var pagina = service.listarPorProntuario(20L, PageRequest.of(0, 10));
@@ -122,9 +122,21 @@ class EvolucaoServiceTest {
         assertEquals(1, pagina.getTotalElements());
         assertEquals(20L, pagina.getContent().getFirst().prontuarioId());
         org.mockito.ArgumentCaptor<Pageable> captor = org.mockito.ArgumentCaptor.forClass(Pageable.class);
-        verify(evolucaoRepository).findByProntuarioId(eq(20L), captor.capture());
+        verify(evolucaoRepository).findByProntuarioIdAndPsicologoId(eq(20L), eq(2L), captor.capture());
         assertEquals("criadoEm", captor.getValue().getSort().iterator().next().getProperty());
         assertTrue(captor.getValue().getSort().iterator().next().isAscending());
+    }
+
+    @Test
+    void recusaListagemQuandoPsicologoNaoPossuiVinculoComPaciente() {
+        when(usuarioAutenticadoProvider.obterPsicologoId()).thenReturn(2L);
+        when(prontuarioRepository.findById(20L)).thenReturn(Optional.of(prontuario()));
+        when(pacienteRepository.existsById(10L)).thenReturn(true);
+        when(pacienteRepository.possuiVinculoComPsicologo(10L, 2L)).thenReturn(false);
+
+        assertThrows(AcessoNegadoException.class,
+                () -> service.listarPorProntuario(20L, PageRequest.of(0, 10)));
+        verify(evolucaoRepository, never()).findByProntuarioIdAndPsicologoId(any(), any(), any());
     }
 
     @Test
@@ -138,10 +150,35 @@ class EvolucaoServiceTest {
         assertThrows(RecursoNaoEncontradoException.class, () -> service.buscarPorId(40L));
     }
 
+    @Test
+    void recusaConsultaPorIdQuandoEvolucaoPertenceASessaoDeOutroPsicologo() {
+        permitirAcesso();
+        Evolucao evolucao = new Evolucao(20L, 30L, "Texto");
+        when(evolucaoRepository.findById(40L)).thenReturn(Optional.of(evolucao));
+        when(sessaoRepository.findById(30L)).thenReturn(Optional.of(sessao(10L, 99L, "CONCLUIDA")));
+
+        assertThrows(AcessoNegadoException.class, () -> service.buscarPorId(40L));
+    }
+
+    @Test
+    void permiteConsultaPorIdQuandoEvolucaoPertenceASessaoDoPsicologo() {
+        permitirAcesso();
+        Evolucao evolucao = new Evolucao(20L, 30L, "Texto");
+        ReflectionTestUtils.setField(evolucao, "id", 40L);
+        when(evolucaoRepository.findById(40L)).thenReturn(Optional.of(evolucao));
+        when(sessaoRepository.findById(30L)).thenReturn(Optional.of(sessao(10L, 2L, "CONCLUIDA")));
+
+        var resposta = service.buscarPorId(40L);
+
+        assertEquals(40L, resposta.id());
+        assertEquals(30L, resposta.sessaoId());
+    }
+
     private void permitirAcesso() {
         when(usuarioAutenticadoProvider.obterPsicologoId()).thenReturn(2L);
         when(prontuarioRepository.findById(20L)).thenReturn(Optional.of(prontuario()));
         when(pacienteRepository.existsById(10L)).thenReturn(true);
+        when(pacienteRepository.possuiVinculoComPsicologo(10L, 2L)).thenReturn(true);
     }
 
     private Prontuario prontuario() {

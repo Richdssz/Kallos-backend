@@ -13,7 +13,6 @@ import com.unicap.pi3.repository.PacienteRepository;
 import com.unicap.pi3.repository.ProntuarioRepository;
 import com.unicap.pi3.repository.SessaoRepository;
 import com.unicap.pi3.security.UsuarioAutenticadoProvider;
-import com.unicap.pi3.service.EvolucaoService;
 import lombok.RequiredArgsConstructor;
 
 import org.springframework.data.domain.Page;
@@ -37,7 +36,7 @@ public class EvolucaoService {
     public EvolucaoResponseDTO registrar(EvolucaoRequestDTO dados) {
         Long psicologoId = usuarioAutenticadoProvider.obterPsicologoId();
         Prontuario prontuario = buscarProntuario(dados.prontuarioId());
-        validarAcesso(prontuario.getPacienteId());
+        validarAcesso(prontuario.getPacienteId(), psicologoId);
 
         Sessao sessao = sessaoRepository.findById(dados.sessaoId())
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Sessão não encontrada."));
@@ -62,25 +61,31 @@ public class EvolucaoService {
 
     @Transactional(readOnly = true)
     public Page<EvolucaoResponseDTO> listarPorProntuario(Long prontuarioId, Pageable pageable) {
-        usuarioAutenticadoProvider.obterPsicologoId();
+        Long psicologoId = usuarioAutenticadoProvider.obterPsicologoId();
         Prontuario prontuario = buscarProntuario(prontuarioId);
-        validarAcesso(prontuario.getPacienteId());
+        validarAcesso(prontuario.getPacienteId(), psicologoId);
 
         Pageable ordenado = PageRequest.of(
                 pageable.isPaged() ? pageable.getPageNumber() : 0,
                 pageable.isPaged() ? pageable.getPageSize() : 20,
                 Sort.by(Sort.Order.asc("criadoEm"), Sort.Order.asc("id")));
-        return evolucaoRepository.findByProntuarioId(prontuarioId, ordenado)
+        return evolucaoRepository.findByProntuarioIdAndPsicologoId(prontuarioId, psicologoId, ordenado)
                 .map(this::converterParaDTO);
     }
 
     @Transactional(readOnly = true)
     public EvolucaoResponseDTO buscarPorId(Long id) {
-        usuarioAutenticadoProvider.obterPsicologoId();
+        Long psicologoId = usuarioAutenticadoProvider.obterPsicologoId();
         Evolucao evolucao = evolucaoRepository.findById(id)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Evolução não encontrada."));
         Prontuario prontuario = buscarProntuario(evolucao.getProntuarioId());
-        validarAcesso(prontuario.getPacienteId());
+        validarAcesso(prontuario.getPacienteId(), psicologoId);
+
+        Sessao sessao = sessaoRepository.findById(evolucao.getSessaoId())
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Sessão não encontrada."));
+        if (!psicologoId.equals(sessao.getPsicologoId())) {
+            throw new AcessoNegadoException("Você não tem permissão para visualizar esta evolução.");
+        }
         return converterParaDTO(evolucao);
     }
 
@@ -89,9 +94,12 @@ public class EvolucaoService {
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Prontuário não encontrado."));
     }
 
-    private void validarAcesso(Long pacienteId) {
+    private void validarAcesso(Long pacienteId, Long psicologoId) {
         if (!pacienteRepository.existsById(pacienteId)) {
             throw new RecursoNaoEncontradoException("Paciente não encontrado.");
+        }
+        if (!pacienteRepository.possuiVinculoComPsicologo(pacienteId, psicologoId)) {
+            throw new AcessoNegadoException("Você não possui vínculo com este paciente.");
         }
     }
 

@@ -3,6 +3,7 @@ package com.unicap.pi3.service;
 import com.unicap.pi3.dto.ProntuarioRequestDTO;
 import com.unicap.pi3.dto.ProntuarioResponseDTO;
 import com.unicap.pi3.entity.Prontuario;
+import com.unicap.pi3.exception.AcessoNegadoException;
 import com.unicap.pi3.exception.RecursoNaoEncontradoException;
 import com.unicap.pi3.repository.PacienteRepository;
 import com.unicap.pi3.repository.ProntuarioRepository;
@@ -102,9 +103,12 @@ public class ProntuarioService {
     }
 
     private void validarAcessoAoPaciente(Long pacienteId) {
-        usuarioAutenticadoProvider.obterPsicologoId();
+        Long psicologoId = usuarioAutenticadoProvider.obterPsicologoId();
         if (!pacienteRepository.existsById(pacienteId)) {
             throw new RecursoNaoEncontradoException("Paciente não encontrado.");
+        }
+        if (!pacienteRepository.possuiVinculoComPsicologo(pacienteId, psicologoId)) {
+            throw new AcessoNegadoException("Você não possui vínculo com este paciente para acessar o prontuário.");
         }
     }
 

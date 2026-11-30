@@ -3,6 +3,7 @@ package com.unicap.pi3.service;
 import com.unicap.pi3.dto.ProntuarioRequestDTO;
 import com.unicap.pi3.dto.ProntuarioResponseDTO;
 import com.unicap.pi3.entity.Prontuario;
+import com.unicap.pi3.exception.AcessoNegadoException;
 import com.unicap.pi3.exception.RecursoNaoEncontradoException;
 import com.unicap.pi3.repository.PacienteRepository;
 import com.unicap.pi3.repository.ProntuarioRepository;
@@ -37,7 +38,7 @@ class ProntuarioServiceTest {
     private ProntuarioService prontuarioService;
 
     @Test
-    void deveBuscarProntuarioPorPacienteIdParaQualquerPsicologoAutenticado() {
+    void deveBuscarProntuarioPorPacienteIdQuandoPsicologoPossuiVinculo() {
         Prontuario prontuario = new Prontuario();
         prontuario.setId(1L);
         prontuario.setPacienteId(10L);
@@ -46,6 +47,7 @@ class ProntuarioServiceTest {
 
         when(usuarioAutenticadoProvider.obterPsicologoId()).thenReturn(2L);
         when(pacienteRepository.existsById(10L)).thenReturn(true);
+        when(pacienteRepository.possuiVinculoComPsicologo(10L, 2L)).thenReturn(true);
         when(prontuarioRepository.findByPacienteId(10L)).thenReturn(Optional.of(prontuario));
 
         ProntuarioResponseDTO resposta = prontuarioService.buscarPorPacienteId(10L);
@@ -53,6 +55,15 @@ class ProntuarioServiceTest {
         assertEquals(1L, resposta.getId());
         assertEquals(10L, resposta.getPacienteId());
         assertEquals("F41.1", resposta.getCidPrincipal());
+    }
+
+    @Test
+    void deveLancar403QuandoPsicologoNaoPossuiVinculoComPaciente() {
+        when(usuarioAutenticadoProvider.obterPsicologoId()).thenReturn(2L);
+        when(pacienteRepository.existsById(10L)).thenReturn(true);
+        when(pacienteRepository.possuiVinculoComPsicologo(10L, 2L)).thenReturn(false);
+
+        assertThrows(AcessoNegadoException.class, () -> prontuarioService.buscarPorPacienteId(10L));
     }
 
     @Test
@@ -84,6 +95,7 @@ class ProntuarioServiceTest {
 
         when(usuarioAutenticadoProvider.obterPsicologoId()).thenReturn(2L);
         when(pacienteRepository.existsById(10L)).thenReturn(true);
+        when(pacienteRepository.possuiVinculoComPsicologo(10L, 2L)).thenReturn(true);
         when(prontuarioRepository.findById(1L)).thenReturn(Optional.of(existente));
         when(prontuarioRepository.save(any(Prontuario.class))).thenAnswer(inv -> inv.getArgument(0));
 
