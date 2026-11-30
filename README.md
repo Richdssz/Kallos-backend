@@ -2,6 +2,13 @@
 
 API desenvolvida em **Java 21** e **Spring Boot 3** para a cadeira de POO e integrada ao projeto **PI3**.
 
+## 👥 Integrantes da Equipe
+
+- Micael Barros da Silva
+- Rafael Pimentel
+- Matheus Alves
+- Richard Silva
+
 ## 🚀 Tecnologias
 - Java 21 LTS
 - Spring Boot 3
