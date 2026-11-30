@@ -225,8 +225,8 @@ public class SessaoService {
         if (valorInformado != null) {
             return valorInformado;
         }
-        // TODO: buscar valor_padrao_sessao do Consultorio (RF-B23) quando o módulo de Consultório for integrado.
-        return VALOR_PADRAO_CONSULTORIO;
+        return sessaoRepository.buscarValorPadraoConsultorio()
+                .orElse(VALOR_PADRAO_CONSULTORIO);
     }
 
     private String normalizarStatus(String status) {

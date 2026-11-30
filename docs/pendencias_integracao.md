@@ -17,7 +17,7 @@ Lista de pontos de integração entre os módulos do time (atualizada após merg
 
 - [x] **Validar vínculo do paciente no N:N (`psicologo_pacientes`) ao agendar sessão** (`ValidadorVinculoPaciente` — `RF-B31`).
 - [x] **Expor `GET /api/pacientes/{id}/sessoes`** (`PacienteController` — `RF-B32`).
-- [ ] **Buscar `valor_padrao_sessao` em `Consultorio` quando o valor for omitido** (`Matheus Alves` — `RF-B23`): substituir `VALOR_PADRAO_CONSULTORIO` em `SessaoServiceImpl.resolverValorPadrao(...)` assim que `Consultorio` for criado.
+- [x] **Buscar `valor_padrao_sessao` em `Consultorio` quando o valor for omitido** (`RF-B23`): implementado em `SessaoService.resolverValorPadrao(...)` consultando `public.consultorio` (`id = 1`) via `SessaoRepository.buscarValorPadraoConsultorio()`, com fallback para `150.00`.
 
 ---
 
