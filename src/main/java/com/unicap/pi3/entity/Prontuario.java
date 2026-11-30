@@ -5,6 +5,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.util.ArrayList;
+import java.util.List;
 
 @Entity
 @Table(name = "prontuarios")
@@ -76,6 +78,14 @@ public class Prontuario {
 
     public void setPaciente(Paciente paciente) {
         this.paciente = paciente;
+    }
+
+    public List<Evolucao> getEvolucoes() {
+        return evolucoes;
+    }
+
+    public void setEvolucoes(List<Evolucao> evolucoes) {
+        this.evolucoes = evolucoes;
     }
 
     public LocalDate getAbertoEm() {
