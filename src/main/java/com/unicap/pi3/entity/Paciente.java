@@ -23,6 +23,7 @@ import jakarta.persistence.JoinTable;
 import jakarta.persistence.ManyToMany;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
+import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -62,6 +63,9 @@ public class Paciente {
     @Builder.Default
     @OneToMany(mappedBy = "paciente", fetch = FetchType.LAZY)
     private List<Sessao> sessoes = new ArrayList<>();
+
+    @OneToOne(mappedBy = "paciente", fetch = FetchType.LAZY)
+    private Prontuario prontuario;
 
     @Column(nullable = false)
     private String nome;

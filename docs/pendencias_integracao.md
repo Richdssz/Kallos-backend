@@ -29,5 +29,5 @@ Lista de pontos de integração entre os módulos do time (atualizada após merg
 
 ## Módulo: Evoluções (`Matheus Alves`)
 
-- [x] **Conferir a migração V2**: `novobanco.md` usa `psicologo_pacientes` e não apresenta tabela `abordagem` nem coluna `ativo` no vínculo. O serviço verifica a associação existente via `PacienteRepository.findByIdAcessivelPorPsicologo(...)`.
-- [ ] **Confirmar a regra de desvinculação e as funções RLS no banco**: o resumo da migração lista `private.pode_registrar_evolucao(...)` e `private.pode_ver_evolucao(...)`, mas não mostra suas definições. É necessário confirmar se remover o par em `psicologo_pacientes` representa a desativação do vínculo e se as regras Java e RLS ficam alinhadas.
+- [x] **Conferir a migração V2**: `novobanco.md` usa `psicologo_pacientes` e não apresenta tabela `abordagem` nem coluna `ativo` no vínculo. O serviço segue a `main`: confirma a existência do paciente com `existsById(...)` e exige que a sessão pertença ao psicólogo autenticado.
+- [ ] **Confirmar a regra de desvinculação e as funções RLS no banco**: o resumo da migração lista `private.pode_registrar_evolucao(...)` e `private.pode_ver_evolucao(...)`, mas não mostra suas definições. É necessário confirmar com a equipe como essas regras do banco devem se comportar após a desvinculação.

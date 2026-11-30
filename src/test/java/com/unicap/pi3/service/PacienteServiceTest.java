@@ -1,4 +1,4 @@
-package com.unicap.pi3.service.impl;
+package com.unicap.pi3.service;
 
 import com.unicap.pi3.dto.EnderecoDTO;
 import com.unicap.pi3.dto.PacienteRequestDTO;
@@ -6,7 +6,6 @@ import com.unicap.pi3.dto.PacienteResponseDTO;
 import com.unicap.pi3.entity.Endereco;
 import com.unicap.pi3.entity.Paciente;
 import com.unicap.pi3.entity.Psicologo;
-import com.unicap.pi3.exception.AcessoNegadoException;
 import com.unicap.pi3.exception.RecursoNaoEncontradoException;
 import com.unicap.pi3.repository.PacienteRepository;
 import com.unicap.pi3.repository.PsicologoRepository;
@@ -34,7 +33,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
-class PacienteServiceImplTest {
+class PacienteServiceTest {
 
     @Mock
     private PacienteRepository pacienteRepository;
@@ -54,11 +53,11 @@ class PacienteServiceImplTest {
     @Mock
     private ValidadorPaciente validador;
 
-    private PacienteServiceImpl service;
+    private PacienteService service;
 
     @BeforeEach
     void setUp() {
-        service = new PacienteServiceImpl(
+        service = new PacienteService(
                 pacienteRepository,
                 psicologoRepository,
                 sessaoRepository,
@@ -91,19 +90,22 @@ class PacienteServiceImplTest {
     }
 
     @Test
-    @DisplayName("Deve lançar AcessoNegadoException (403) quando paciente pertence a outro psicólogo")
-    void deveLancarAcessoNegadoQuandoPacienteDeOutroPsicologo() {
-        when(pacienteRepository.findByIdAcessivelPorPsicologo(10L, 2L)).thenReturn(Optional.empty());
-        when(pacienteRepository.existsById(10L)).thenReturn(true);
+    @DisplayName("Deve permitir buscar paciente cadastrado por outro psicólogo")
+    void devePermitirBuscarPacienteDeOutroPsicologo() {
+        Paciente paciente = criarPaciente(10L, 99L, "ATIVO");
+        when(pacienteRepository.findById(10L)).thenReturn(Optional.of(paciente));
+        when(sessaoRepository.buscarUltimaSessaoDoPaciente(10L)).thenReturn(Optional.empty());
 
-        assertThrows(AcessoNegadoException.class, () -> service.buscarPorId(10L));
+        PacienteResponseDTO resposta = service.buscarPorId(10L);
+
+        assertEquals(10L, resposta.id());
+        assertEquals("Ana Silva", resposta.nome());
     }
 
     @Test
     @DisplayName("Deve lançar RecursoNaoEncontradoException (404) quando paciente não existe")
     void deveLancarRecursoNaoEncontradoQuandoPacienteNaoExiste() {
-        when(pacienteRepository.findByIdAcessivelPorPsicologo(99L, 2L)).thenReturn(Optional.empty());
-        when(pacienteRepository.existsById(99L)).thenReturn(false);
+        when(pacienteRepository.findById(99L)).thenReturn(Optional.empty());
 
         assertThrows(RecursoNaoEncontradoException.class, () -> service.buscarPorId(99L));
     }
@@ -112,7 +114,7 @@ class PacienteServiceImplTest {
     @DisplayName("Deve desativar e reativar paciente logicamente")
     void deveDesativarEReativarPaciente() {
         Paciente paciente = criarPaciente(1L, 2L, "ATIVO");
-        when(pacienteRepository.findByIdAcessivelPorPsicologo(1L, 2L)).thenReturn(Optional.of(paciente));
+        when(pacienteRepository.findById(1L)).thenReturn(Optional.of(paciente));
         when(pacienteRepository.save(paciente)).thenReturn(paciente);
 
         service.desativar(1L);

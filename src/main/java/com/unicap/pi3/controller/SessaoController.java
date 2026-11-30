@@ -94,6 +94,18 @@ public class SessaoController {
         return ResponseEntity.ok(sessaoService.atualizar(id, dto));
     }
 
+    @PatchMapping("/{id}/cancelar")
+    @Operation(summary = "Cancelar sessão (PATCH)", description = "Altera o status da sessão para CANCELADA preservando o histórico e retornando a sessão atualizada.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Sessão cancelada com sucesso"),
+            @ApiResponse(responseCode = "400", description = "Somente sessões agendadas podem ser canceladas"),
+            @ApiResponse(responseCode = "403", description = "Psicólogo sem permissão"),
+            @ApiResponse(responseCode = "404", description = "Sessão não encontrada")
+    })
+    public ResponseEntity<SessaoResponseDTO> cancelarPatch(@PathVariable Long id) {
+        return ResponseEntity.ok(sessaoService.cancelar(id));
+    }
+
     @DeleteMapping("/{id}")
     @Operation(summary = "Cancelar sessão", description = "Realiza cancelamento lógico preservando o histórico da sessão.")
     @ApiResponses({

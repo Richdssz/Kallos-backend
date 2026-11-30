@@ -3,20 +3,138 @@ package com.unicap.pi3.service;
 import com.unicap.pi3.dto.PacienteRequestDTO;
 import com.unicap.pi3.dto.PacienteResponseDTO;
 import com.unicap.pi3.dto.PacienteResumoDTO;
+import com.unicap.pi3.entity.Paciente;
+import com.unicap.pi3.exception.RecursoNaoEncontradoException;
+import com.unicap.pi3.repository.PacienteRepository;
+import com.unicap.pi3.repository.PsicologoRepository;
+import com.unicap.pi3.repository.SessaoRepository;
+import com.unicap.pi3.security.UsuarioAutenticadoProvider;
+import com.unicap.pi3.service.validacao.ValidadorPaciente;
+import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
-public interface PacienteService {
+import java.time.OffsetDateTime;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
-    Page<PacienteResumoDTO> listar(String busca, String status, Pageable pageable);
+@Service
+@RequiredArgsConstructor
+public class PacienteService {
 
-    PacienteResponseDTO buscarPorId(Long id);
+    private final PacienteRepository pacienteRepository;
+    private final PsicologoRepository psicologoRepository;
+    private final SessaoRepository sessaoRepository;
+    private final ProntuarioService prontuarioService;
+    private final UsuarioAutenticadoProvider usuarioAutenticadoProvider;
+    private final List<ValidadorPaciente> validadores;
 
-    PacienteResponseDTO cadastrar(PacienteRequestDTO dto);
+    @Transactional(readOnly = true)
+    public Page<PacienteResumoDTO> listar(String busca, String status, Pageable pageable) {
+        obterPsicologoAutenticadoId();
+        String termo = (busca == null || busca.isBlank()) ? "" : busca.trim();
+        String termoDigitos = termo.isEmpty() ? "" : termo.replaceAll("\\D", "");
 
-    PacienteResponseDTO atualizar(Long id, PacienteRequestDTO dto);
+        Page<Paciente> pagina = pacienteRepository
+                .buscarComFiltros(normalizarStatus(status), termo, termoDigitos, pageable);
 
-    void desativar(Long id);
+        Map<Long, OffsetDateTime> ultimasSessoes = carregarUltimasSessoes(pagina.getContent());
+        return pagina.map(p -> PacienteResumoDTO.fromEntity(p, ultimasSessoes.get(p.getId())));
+    }
 
-    PacienteResponseDTO reativar(Long id);
+    @Transactional(readOnly = true)
+    public PacienteResponseDTO buscarPorId(Long id) {
+        obterPsicologoAutenticadoId();
+        Paciente paciente = buscarPacientePorId(id);
+        OffsetDateTime ultimaSessao = sessaoRepository
+                .buscarUltimaSessaoDoPaciente(id)
+                .orElse(null);
+        return PacienteResponseDTO.fromEntity(paciente, ultimaSessao);
+    }
+
+    @Transactional
+    public PacienteResponseDTO cadastrar(PacienteRequestDTO dto) {
+        Long psicologoId = obterPsicologoAutenticadoId();
+        executarValidacoes(psicologoId, dto, null);
+
+        Paciente novoPaciente = dto.toEntity(psicologoId);
+        novoPaciente.getPsicologos().add(psicologoRepository.getReferenceById(psicologoId));
+        Paciente salvo = pacienteRepository.save(novoPaciente);
+        criarProntuarioEVinculoInicial(salvo);
+
+        return PacienteResponseDTO.fromEntity(salvo);
+    }
+
+    @Transactional
+    public PacienteResponseDTO atualizar(Long id, PacienteRequestDTO dto) {
+        Long psicologoId = obterPsicologoAutenticadoId();
+        Paciente paciente = buscarPacientePorId(id);
+        executarValidacoes(psicologoId, dto, id);
+
+        paciente.setNome(dto.nome().trim());
+        paciente.setCpf(dto.cpf().replaceAll("\\D", ""));
+        paciente.setDataNascimento(dto.dataNascimento());
+        paciente.setTelefone(dto.telefone().trim());
+        paciente.setEmail(dto.email().trim());
+        paciente.setContatoEmergencia(dto.contatoEmergencia().trim());
+        paciente.setTelefoneEmergencia(dto.telefoneEmergencia().trim());
+        paciente.setEndereco(dto.endereco().toEntity());
+
+        return PacienteResponseDTO.fromEntity(pacienteRepository.save(paciente));
+    }
+
+    @Transactional
+    public void desativar(Long id) {
+        obterPsicologoAutenticadoId();
+        Paciente paciente = buscarPacientePorId(id);
+        paciente.desativar();
+        pacienteRepository.save(paciente);
+    }
+
+    @Transactional
+    public PacienteResponseDTO reativar(Long id) {
+        obterPsicologoAutenticadoId();
+        Paciente paciente = buscarPacientePorId(id);
+        paciente.ativar();
+        return PacienteResponseDTO.fromEntity(pacienteRepository.save(paciente));
+    }
+
+    private Paciente buscarPacientePorId(Long id) {
+        return pacienteRepository.findById(id)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Paciente não encontrado."));
+    }
+
+    private void executarValidacoes(Long psicologoId, PacienteRequestDTO dto, Long pacienteIdAtual) {
+        validadores.forEach(v -> v.validar(psicologoId, dto, pacienteIdAtual));
+    }
+
+    private String normalizarStatus(String status) {
+        if (status == null || status.isBlank() || "Todos".equalsIgnoreCase(status.trim())) {
+            return "";
+        }
+        return status.trim().toUpperCase();
+    }
+
+    private Map<Long, OffsetDateTime> carregarUltimasSessoes(List<Paciente> pacientes) {
+        List<Long> ids = pacientes.stream().map(Paciente::getId).toList();
+        if (ids.isEmpty()) {
+            return Map.of();
+        }
+        return sessaoRepository.buscarUltimaSessaoPorPacientes(ids).stream()
+                .collect(Collectors.toMap(
+                        linha -> (Long) linha[0],
+                        linha -> (OffsetDateTime) linha[1]
+                ));
+    }
+
+    private Long obterPsicologoAutenticadoId() {
+        return usuarioAutenticadoProvider.obterPsicologoId();
+    }
+
+    private void criarProntuarioEVinculoInicial(Paciente paciente) {
+        prontuarioService.criarProntuarioInicial(paciente.getId());
+    }
 }

@@ -1,4 +1,4 @@
-package com.unicap.pi3.service.impl;
+package com.unicap.pi3.service;
 
 import com.unicap.pi3.dto.EvolucaoRequestDTO;
 import com.unicap.pi3.entity.Evolucao;
@@ -7,6 +7,7 @@ import com.unicap.pi3.entity.Prontuario;
 import com.unicap.pi3.entity.Sessao;
 import com.unicap.pi3.exception.AcessoNegadoException;
 import com.unicap.pi3.exception.RegraNegocioException;
+import com.unicap.pi3.exception.RecursoNaoEncontradoException;
 import com.unicap.pi3.repository.EvolucaoRepository;
 import com.unicap.pi3.repository.PacienteRepository;
 import com.unicap.pi3.repository.ProntuarioRepository;
@@ -35,7 +36,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
-class EvolucaoServiceImplTest {
+class EvolucaoServiceTest {
 
     @Mock private EvolucaoRepository evolucaoRepository;
     @Mock private ProntuarioRepository prontuarioRepository;
@@ -43,11 +44,11 @@ class EvolucaoServiceImplTest {
     @Mock private PacienteRepository pacienteRepository;
     @Mock private UsuarioAutenticadoProvider usuarioAutenticadoProvider;
 
-    private EvolucaoServiceImpl service;
+    private EvolucaoService service;
 
     @BeforeEach
     void preparar() {
-        service = new EvolucaoServiceImpl(evolucaoRepository, prontuarioRepository,
+        service = new EvolucaoService(evolucaoRepository, prontuarioRepository,
                 sessaoRepository, pacienteRepository, usuarioAutenticadoProvider);
     }
 
@@ -100,12 +101,12 @@ class EvolucaoServiceImplTest {
     }
 
     @Test
-    void recusaCadastroSemAssociacaoComPaciente() {
+    void recusaCadastroQuandoPacienteNaoExiste() {
         when(usuarioAutenticadoProvider.obterPsicologoId()).thenReturn(2L);
         when(prontuarioRepository.findById(20L)).thenReturn(Optional.of(prontuario()));
-        when(pacienteRepository.findByIdAcessivelPorPsicologo(10L, 2L)).thenReturn(Optional.empty());
+        when(pacienteRepository.existsById(10L)).thenReturn(false);
 
-        assertThrows(AcessoNegadoException.class,
+        assertThrows(RecursoNaoEncontradoException.class,
                 () -> service.registrar(new EvolucaoRequestDTO(20L, 30L, "Texto")));
         verify(sessaoRepository, never()).findById(any());
     }
@@ -127,21 +128,20 @@ class EvolucaoServiceImplTest {
     }
 
     @Test
-    void recusaConsultaPorIdSemAssociacao() {
+    void recusaConsultaPorIdQuandoPacienteNaoExiste() {
         when(usuarioAutenticadoProvider.obterPsicologoId()).thenReturn(2L);
         Evolucao evolucao = new Evolucao(20L, 30L, "Texto");
         when(evolucaoRepository.findById(40L)).thenReturn(Optional.of(evolucao));
         when(prontuarioRepository.findById(20L)).thenReturn(Optional.of(prontuario()));
-        when(pacienteRepository.findByIdAcessivelPorPsicologo(10L, 2L)).thenReturn(Optional.empty());
+        when(pacienteRepository.existsById(10L)).thenReturn(false);
 
-        assertThrows(AcessoNegadoException.class, () -> service.buscarPorId(40L));
+        assertThrows(RecursoNaoEncontradoException.class, () -> service.buscarPorId(40L));
     }
 
     private void permitirAcesso() {
         when(usuarioAutenticadoProvider.obterPsicologoId()).thenReturn(2L);
         when(prontuarioRepository.findById(20L)).thenReturn(Optional.of(prontuario()));
-        when(pacienteRepository.findByIdAcessivelPorPsicologo(10L, 2L))
-                .thenReturn(Optional.of(new Paciente()));
+        when(pacienteRepository.existsById(10L)).thenReturn(true);
     }
 
     private Prontuario prontuario() {

@@ -20,13 +20,13 @@ public class ValidadorCpfUnico implements ValidadorPaciente {
         String cpf = dto.cpf().replaceAll("\\D", "");
 
         boolean jaExiste = (pacienteIdAtual == null)
-                ? pacienteRepository.existsByPsicologoIdAndCpf(psicologoId, cpf)
-                : pacienteRepository.existsByPsicologoIdAndCpfAndIdNot(psicologoId, cpf, pacienteIdAtual);
+                ? pacienteRepository.existsByCpf(cpf)
+                : pacienteRepository.existsByCpfAndIdNot(cpf, pacienteIdAtual);
 
         if (jaExiste) {
             throw new ConflitoNegocioException(
-                    "Este CPF já está cadastrado para o psicólogo responsável.",
-                    List.of(new CampoErroDTO("cpf", "Este CPF já está cadastrado para o psicólogo responsável."))
+                    "Este CPF já está cadastrado.",
+                    List.of(new CampoErroDTO("cpf", "Este CPF já está cadastrado."))
             );
         }
     }
