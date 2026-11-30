@@ -38,7 +38,8 @@ public class SupabaseAuthService {
 
         Map<String, Object> dados = Map.of(
                 "email", email,
-                "password", senha
+                "password", senha,
+                "email_confirm", true
         );
 
         Map<?, ?> resposta = restClient.post()
