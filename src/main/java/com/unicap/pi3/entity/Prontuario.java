@@ -3,6 +3,8 @@ package com.unicap.pi3.entity;
 import jakarta.persistence.*;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.util.ArrayList;
+import java.util.List;
 
 @Entity
 @Table(name = "prontuarios")
@@ -18,6 +20,10 @@ public class Prontuario {
     @OneToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "paciente_id", insertable = false, updatable = false)
     private Paciente paciente;
+
+    @OneToMany(fetch = FetchType.LAZY)
+    @JoinColumn(name = "prontuario_id", insertable = false, updatable = false)
+    private List<Evolucao> evolucoes = new ArrayList<>();
 
     @Column(name = "aberto_em", nullable = false)
     private LocalDate abertoEm = LocalDate.now();
@@ -71,6 +77,14 @@ public class Prontuario {
 
     public void setPaciente(Paciente paciente) {
         this.paciente = paciente;
+    }
+
+    public List<Evolucao> getEvolucoes() {
+        return evolucoes;
+    }
+
+    public void setEvolucoes(List<Evolucao> evolucoes) {
+        this.evolucoes = evolucoes;
     }
 
     public LocalDate getAbertoEm() {
