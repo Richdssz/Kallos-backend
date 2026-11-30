@@ -13,6 +13,8 @@ public interface EvolucaoRepository extends JpaRepository<Evolucao, Long> {
 
     Page<Evolucao> findByProntuarioId(Long prontuarioId, Pageable pageable);
 
+    boolean existsBySessaoId(Long sessaoId);
+
     @Query("""
             SELECT e FROM Evolucao e
             JOIN Sessao s ON s.id = e.sessaoId

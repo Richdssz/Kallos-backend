@@ -9,6 +9,7 @@ import com.unicap.pi3.entity.Sessao;
 import com.unicap.pi3.exception.AcessoNegadoException;
 import com.unicap.pi3.exception.RecursoNaoEncontradoException;
 import com.unicap.pi3.exception.RegraNegocioException;
+import com.unicap.pi3.repository.EvolucaoRepository;
 import com.unicap.pi3.repository.PacienteRepository;
 import com.unicap.pi3.repository.PsicologoRepository;
 import com.unicap.pi3.repository.SessaoRepository;
@@ -40,6 +41,7 @@ public class SessaoService {
     private final SessaoRepository sessaoRepository;
     private final PacienteRepository pacienteRepository;
     private final PsicologoRepository psicologoRepository;
+    private final EvolucaoRepository evolucaoRepository;
     private final UsuarioAutenticadoProvider usuarioAutenticadoProvider;
     private final List<ValidadorSessao> validadores;
 
@@ -135,6 +137,18 @@ public class SessaoService {
         sessao.cancelar();
         Sessao salva = sessaoRepository.save(sessao);
         return SessaoResponseDTO.fromEntity(salva, buscarNomePaciente(salva.getPacienteId()));
+    }
+
+    @Transactional
+    public void excluir(Long id) {
+        Sessao sessao = buscarSessaoDoPsicologo(id, obterPsicologoAutenticadoId());
+        if (!sessao.isAgendada() && !sessao.isCancelada()) {
+            throw new RegraNegocioException("Somente sessões agendadas ou canceladas podem ser excluídas.");
+        }
+        if (evolucaoRepository.existsBySessaoId(id)) {
+            throw new RegraNegocioException("Não é possível excluir uma sessão que possui evolução clínica registrada.");
+        }
+        sessaoRepository.delete(sessao);
     }
 
     @Transactional
