@@ -107,14 +107,15 @@ public class SessaoController {
     }
 
     @DeleteMapping("/{id}")
-    @Operation(summary = "Cancelar sessão", description = "Realiza cancelamento lógico preservando o histórico da sessão.")
+    @Operation(summary = "Excluir sessão", description = "Exclui fisicamente uma sessão agendada ou cancelada que não possua evolução clínica vinculada.")
     @ApiResponses({
-            @ApiResponse(responseCode = "204", description = "Sessão cancelada com sucesso"),
+            @ApiResponse(responseCode = "204", description = "Sessão excluída com sucesso"),
+            @ApiResponse(responseCode = "400", description = "Sessão concluída ou com evolução clínica vinculada"),
             @ApiResponse(responseCode = "403", description = "Psicólogo sem permissão"),
             @ApiResponse(responseCode = "404", description = "Sessão não encontrada")
     })
-    public ResponseEntity<Void> cancelar(@PathVariable Long id) {
-        sessaoService.cancelar(id);
+    public ResponseEntity<Void> excluir(@PathVariable Long id) {
+        sessaoService.excluir(id);
         return ResponseEntity.noContent().build();
     }
 

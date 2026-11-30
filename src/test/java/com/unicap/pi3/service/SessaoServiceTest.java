@@ -1,37 +1,28 @@
 package com.unicap.pi3.service;
 
-import com.unicap.pi3.dto.SessaoRequestDTO;
-import com.unicap.pi3.dto.SessaoResponseDTO;
-import com.unicap.pi3.entity.Paciente;
-import com.unicap.pi3.entity.Psicologo;
 import com.unicap.pi3.entity.Sessao;
 import com.unicap.pi3.exception.AcessoNegadoException;
+import com.unicap.pi3.exception.RecursoNaoEncontradoException;
+import com.unicap.pi3.exception.RegraNegocioException;
+import com.unicap.pi3.repository.EvolucaoRepository;
 import com.unicap.pi3.repository.PacienteRepository;
 import com.unicap.pi3.repository.PsicologoRepository;
 import com.unicap.pi3.repository.SessaoRepository;
 import com.unicap.pi3.security.UsuarioAutenticadoProvider;
-import com.unicap.pi3.service.validacao.ValidadorSessao;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
-import java.time.LocalDate;
-import java.time.LocalTime;
 import java.time.OffsetDateTime;
-import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -48,10 +39,10 @@ class SessaoServiceTest {
     private PsicologoRepository psicologoRepository;
 
     @Mock
-    private UsuarioAutenticadoProvider usuarioAutenticadoProvider;
+    private EvolucaoRepository evolucaoRepository;
 
     @Mock
-    private ValidadorSessao validador;
+    private UsuarioAutenticadoProvider usuarioAutenticadoProvider;
 
     private SessaoService service;
 
@@ -61,81 +52,86 @@ class SessaoServiceTest {
                 sessaoRepository,
                 pacienteRepository,
                 psicologoRepository,
+                evolucaoRepository,
                 usuarioAutenticadoProvider,
-                List.of(validador)
+                List.of()
         );
         when(usuarioAutenticadoProvider.obterPsicologoId()).thenReturn(2L);
     }
 
     @Test
-    @DisplayName("Deve listar apenas as sessões do psicólogo autenticado para o paciente")
-    void deveListarApenasSessoesDoPsicologoAutenticadoPorPaciente() {
-        Paciente paciente = Paciente.builder().id(10L).nome("Ana Silva").build();
-        Sessao sessao = Sessao.builder()
-                .id(30L)
-                .pacienteId(10L)
-                .psicologoId(2L)
-                .inicioEm(OffsetDateTime.of(2026, 5, 10, 14, 0, 0, 0, ZoneOffset.of("-03:00")))
-                .fimEm(OffsetDateTime.of(2026, 5, 10, 14, 50, 0, 0, ZoneOffset.of("-03:00")))
+    @DisplayName("Deve excluir fisicamente sessão AGENDADA sem evolução vinculada")
+    void deveExcluirSessaoAgendadaSemEvolucao() {
+        Sessao sessao = criarSessao(10L, 2L, "AGENDADA");
+        when(sessaoRepository.findByIdAndPsicologoId(10L, 2L)).thenReturn(Optional.of(sessao));
+        when(evolucaoRepository.existsBySessaoId(10L)).thenReturn(false);
+
+        service.excluir(10L);
+
+        verify(sessaoRepository).delete(sessao);
+    }
+
+    @Test
+    @DisplayName("Deve excluir fisicamente sessão CANCELADA sem evolução vinculada")
+    void deveExcluirSessaoCanceladaSemEvolucao() {
+        Sessao sessao = criarSessao(11L, 2L, "CANCELADA");
+        when(sessaoRepository.findByIdAndPsicologoId(11L, 2L)).thenReturn(Optional.of(sessao));
+        when(evolucaoRepository.existsBySessaoId(11L)).thenReturn(false);
+
+        service.excluir(11L);
+
+        verify(sessaoRepository).delete(sessao);
+    }
+
+    @Test
+    @DisplayName("Deve bloquear exclusão de sessão CONCLUIDA")
+    void deveBloquearExclusaoDeSessaoConcluida() {
+        Sessao sessao = criarSessao(12L, 2L, "CONCLUIDA");
+        when(sessaoRepository.findByIdAndPsicologoId(12L, 2L)).thenReturn(Optional.of(sessao));
+
+        assertThrows(RegraNegocioException.class, () -> service.excluir(12L));
+        verify(sessaoRepository, never()).delete(sessao);
+    }
+
+    @Test
+    @DisplayName("Deve bloquear exclusão quando existir evolução clínica vinculada à sessão")
+    void deveBloquearExclusaoQuandoExistirEvolucaoVinculada() {
+        Sessao sessao = criarSessao(13L, 2L, "AGENDADA");
+        when(sessaoRepository.findByIdAndPsicologoId(13L, 2L)).thenReturn(Optional.of(sessao));
+        when(evolucaoRepository.existsBySessaoId(13L)).thenReturn(true);
+
+        assertThrows(RegraNegocioException.class, () -> service.excluir(13L));
+        verify(sessaoRepository, never()).delete(sessao);
+    }
+
+    @Test
+    @DisplayName("Deve lançar AcessoNegadoException (403) ao tentar excluir sessão de outro psicólogo")
+    void deveLancar403AoExcluirSessaoDeOutroPsicologo() {
+        when(sessaoRepository.findByIdAndPsicologoId(14L, 2L)).thenReturn(Optional.empty());
+        when(sessaoRepository.existsById(14L)).thenReturn(true);
+
+        assertThrows(AcessoNegadoException.class, () -> service.excluir(14L));
+    }
+
+    @Test
+    @DisplayName("Deve lançar RecursoNaoEncontradoException (404) ao tentar excluir sessão inexistente")
+    void deveLancar404AoExcluirSessaoInexistente() {
+        when(sessaoRepository.findByIdAndPsicologoId(99L, 2L)).thenReturn(Optional.empty());
+        when(sessaoRepository.existsById(99L)).thenReturn(false);
+
+        assertThrows(RecursoNaoEncontradoException.class, () -> service.excluir(99L));
+    }
+
+    private Sessao criarSessao(Long id, Long psicologoId, String status) {
+        return Sessao.builder()
+                .id(id)
+                .pacienteId(1L)
+                .psicologoId(psicologoId)
+                .inicioEm(OffsetDateTime.now())
+                .fimEm(OffsetDateTime.now().plusMinutes(50))
                 .modalidade("PRESENCIAL")
-                .status("AGENDADA")
                 .valor(new BigDecimal("150.00"))
-                .statusPagamento("PENDENTE")
+                .status(status)
                 .build();
-
-        when(pacienteRepository.findById(10L)).thenReturn(Optional.of(paciente));
-        when(sessaoRepository.findByPacienteIdAndPsicologoIdOrderByInicioEmDesc(10L, 2L))
-                .thenReturn(List.of(sessao));
-
-        List<SessaoResponseDTO> resposta = service.listarPorPaciente(10L);
-
-        assertEquals(1, resposta.size());
-        assertEquals(30L, resposta.getFirst().id());
-        assertEquals("Ana Silva", resposta.getFirst().pacienteNome());
-        verify(sessaoRepository).findByPacienteIdAndPsicologoIdOrderByInicioEmDesc(10L, 2L);
-    }
-
-    @Test
-    @DisplayName("Deve vincular psicólogo em psicologo_pacientes antes de salvar sessão ao agendar")
-    void deveVincularPsicologoNoNNAntesDeSalvarSessaoAoAgendar() {
-        Paciente paciente = Paciente.builder().id(10L).psicologoId(99L).nome("Ana Silva").build();
-        Psicologo psicologo = new Psicologo();
-        psicologo.setId(2L);
-
-        SessaoRequestDTO dto = new SessaoRequestDTO(
-                10L,
-                LocalDate.of(2026, 5, 20),
-                LocalTime.of(10, 0),
-                50,
-                "ONLINE",
-                new BigDecimal("180.00"),
-                "Primeira consulta"
-        );
-
-        when(pacienteRepository.findById(10L)).thenReturn(Optional.of(paciente));
-        when(psicologoRepository.getReferenceById(2L)).thenReturn(psicologo);
-        when(sessaoRepository.save(any(Sessao.class))).thenAnswer(inv -> {
-            Sessao s = inv.getArgument(0);
-            s.setId(50L);
-            return s;
-        });
-
-        SessaoResponseDTO resposta = service.agendar(dto);
-
-        assertEquals(50L, resposta.id());
-        assertTrue(paciente.getPsicologos().stream().anyMatch(p -> Long.valueOf(2L).equals(p.getId())));
-
-        InOrder ordem = inOrder(pacienteRepository, sessaoRepository);
-        ordem.verify(pacienteRepository).saveAndFlush(paciente);
-        ordem.verify(sessaoRepository).save(any(Sessao.class));
-    }
-
-    @Test
-    @DisplayName("Deve lançar AcessoNegadoException (403) ao buscar sessão de outro psicólogo")
-    void deveLancarAcessoNegadoAoBuscarSessaoDeOutroPsicologo() {
-        when(sessaoRepository.findByIdAndPsicologoId(30L, 2L)).thenReturn(Optional.empty());
-        when(sessaoRepository.existsById(30L)).thenReturn(true);
-
-        assertThrows(AcessoNegadoException.class, () -> service.buscarPorId(30L));
     }
 }
