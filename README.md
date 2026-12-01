@@ -5,7 +5,7 @@ API desenvolvida em **Java 21** e **Spring Boot 3** para a cadeira de POO e inte
 ## 👥 Integrantes da Equipe
 
 - Micael Barros da Silva
-- Rafael Pimentel
+- Ruan Ricardo
 - Matheus Alves
 - Richard Silva
 
