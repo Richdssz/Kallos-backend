@@ -11,7 +11,7 @@ import java.util.List;
 public class ValidadorDigitosCpf implements ValidadorPaciente {
 
     @Override
-    public void validar(Long psicologoId, PacienteRequestDTO dto, Long pacienteIdAtual) {
+    public void validar(PacienteRequestDTO dto, Long pacienteIdAtual) {
         String cpf = dto.cpf().replaceAll("\\D", "");
         if (!isCpfValido(cpf)) {
             throw new RegraNegocioException(

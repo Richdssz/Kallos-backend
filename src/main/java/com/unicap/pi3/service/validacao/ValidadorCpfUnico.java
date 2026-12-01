@@ -16,7 +16,7 @@ public class ValidadorCpfUnico implements ValidadorPaciente {
     private final PacienteRepository pacienteRepository;
 
     @Override
-    public void validar(Long psicologoId, PacienteRequestDTO dto, Long pacienteIdAtual) {
+    public void validar(PacienteRequestDTO dto, Long pacienteIdAtual) {
         String cpf = dto.cpf().replaceAll("\\D", "");
 
         boolean jaExiste = (pacienteIdAtual == null)

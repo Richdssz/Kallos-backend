@@ -4,11 +4,13 @@ import com.unicap.pi3.dto.AtualizarSessaoRequestDTO;
 import com.unicap.pi3.dto.PagamentoDTO;
 import com.unicap.pi3.dto.SessaoRequestDTO;
 import com.unicap.pi3.dto.SessaoResponseDTO;
+import com.unicap.pi3.entity.Consultorio;
 import com.unicap.pi3.entity.Paciente;
 import com.unicap.pi3.entity.Sessao;
 import com.unicap.pi3.exception.AcessoNegadoException;
 import com.unicap.pi3.exception.RecursoNaoEncontradoException;
 import com.unicap.pi3.exception.RegraNegocioException;
+import com.unicap.pi3.repository.ConsultorioRepository;
 import com.unicap.pi3.repository.EvolucaoRepository;
 import com.unicap.pi3.repository.PacienteRepository;
 import com.unicap.pi3.repository.PsicologoRepository;
@@ -36,12 +38,14 @@ public class SessaoService {
 
     private static final ZoneId FUSO_PADRAO = ZoneId.of("America/Sao_Paulo");
     private static final int DURACAO_PADRAO_MINUTOS = 50;
+    private static final Short ID_CONSULTORIO_UNICO = 1;
     private static final BigDecimal VALOR_PADRAO_CONSULTORIO = new BigDecimal("150.00");
 
     private final SessaoRepository sessaoRepository;
     private final PacienteRepository pacienteRepository;
     private final PsicologoRepository psicologoRepository;
     private final EvolucaoRepository evolucaoRepository;
+    private final ConsultorioRepository consultorioRepository;
     private final UsuarioAutenticadoProvider usuarioAutenticadoProvider;
     private final List<ValidadorSessao> validadores;
 
@@ -239,7 +243,8 @@ public class SessaoService {
         if (valorInformado != null) {
             return valorInformado;
         }
-        return sessaoRepository.buscarValorPadraoConsultorio()
+        return consultorioRepository.findById(ID_CONSULTORIO_UNICO)
+                .map(Consultorio::getValorPadraoSessao)
                 .orElse(VALOR_PADRAO_CONSULTORIO);
     }
 

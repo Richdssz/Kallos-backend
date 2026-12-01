@@ -1,5 +1,6 @@
 package com.unicap.pi3.entity;
 
+import com.unicap.pi3.exception.RegraNegocioException;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
@@ -83,24 +84,40 @@ public class Sessao {
     @Column(name = "atualizado_em", nullable = false)
     private OffsetDateTime atualizadoEm;
 
+    public static final String STATUS_AGENDADA = "AGENDADA";
+    public static final String STATUS_EM_ANDAMENTO = "EM_ANDAMENTO";
+    public static final String STATUS_CONCLUIDA = "CONCLUIDA";
+    public static final String STATUS_CANCELADA = "CANCELADA";
+
     public boolean sobrepoe(OffsetDateTime inicio, OffsetDateTime fim) {
         return this.inicioEm.isBefore(fim) && this.fimEm.isAfter(inicio);
     }
 
     public boolean isAgendada() {
-        return "AGENDADA".equalsIgnoreCase(this.status);
+        return STATUS_AGENDADA.equalsIgnoreCase(this.status);
+    }
+
+    public boolean isEmAndamento() {
+        return STATUS_EM_ANDAMENTO.equalsIgnoreCase(this.status);
     }
 
     public boolean isCancelada() {
-        return "CANCELADA".equalsIgnoreCase(this.status);
+        return STATUS_CANCELADA.equalsIgnoreCase(this.status);
+    }
+
+    public void iniciarAtendimento() {
+        if (!isAgendada()) {
+            throw new RegraNegocioException("Somente sessões agendadas podem iniciar atendimento.");
+        }
+        this.status = STATUS_EM_ANDAMENTO;
     }
 
     public void concluir() {
-        this.status = "CONCLUIDA";
+        this.status = STATUS_CONCLUIDA;
     }
 
     public void cancelar() {
-        this.status = "CANCELADA";
+        this.status = STATUS_CANCELADA;
     }
 
     public void registrarPagamento(String formaPagamento) {

@@ -1,5 +1,6 @@
 package com.unicap.pi3.entity;
 
+import com.unicap.pi3.exception.RegraNegocioException;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -11,6 +12,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class SessaoTest {
@@ -65,5 +67,43 @@ class SessaoTest {
 
         sessao.cancelar();
         assertTrue(sessao.isCancelada());
+    }
+
+    @Test
+    @DisplayName("TDD: Deve iniciar atendimento de sessão agendada e finalizar para concluída")
+    void deveIniciarAtendimentoEFinalizarConsulta() {
+        Sessao sessao = criarSessaoComStatus(Sessao.STATUS_AGENDADA);
+
+        assertTrue(sessao.isAgendada());
+
+        sessao.iniciarAtendimento();
+        assertTrue(sessao.isEmAndamento());
+        assertEquals(Sessao.STATUS_EM_ANDAMENTO, sessao.getStatus());
+
+        sessao.concluir();
+        assertEquals(Sessao.STATUS_CONCLUIDA, sessao.getStatus());
+        assertFalse(sessao.isEmAndamento());
+    }
+
+    @Test
+    @DisplayName("TDD: Deve bloquear início de atendimento para sessão cancelada ou já concluída")
+    void deveBloquearInicioAtendimentoQuandoNaoAgendada() {
+        Sessao cancelada = criarSessaoComStatus(Sessao.STATUS_CANCELADA);
+        assertThrows(RegraNegocioException.class, cancelada::iniciarAtendimento);
+
+        Sessao concluida = criarSessaoComStatus(Sessao.STATUS_CONCLUIDA);
+        assertThrows(RegraNegocioException.class, concluida::iniciarAtendimento);
+    }
+
+    private Sessao criarSessaoComStatus(String status) {
+        return Sessao.builder()
+                .pacienteId(1L)
+                .psicologoId(2L)
+                .inicioEm(OffsetDateTime.now())
+                .fimEm(OffsetDateTime.now().plusMinutes(50))
+                .modalidade("PRESENCIAL")
+                .valor(new BigDecimal("150.00"))
+                .status(status)
+                .build();
     }
 }

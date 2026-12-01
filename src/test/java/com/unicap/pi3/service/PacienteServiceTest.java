@@ -81,7 +81,7 @@ class PacienteServiceTest {
 
         PacienteResponseDTO resposta = service.cadastrar(dto);
 
-        verify(validador).validar(2L, dto, null);
+        verify(validador).validar(dto, null);
         verify(psicologoRepository).getReferenceById(2L);
         verify(pacienteRepository).save(any(Paciente.class));
         verify(prontuarioService).criarProntuarioInicial(1L);

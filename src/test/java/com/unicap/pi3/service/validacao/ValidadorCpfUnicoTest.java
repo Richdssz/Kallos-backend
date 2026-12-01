@@ -35,7 +35,7 @@ class ValidadorCpfUnicoTest {
 
         assertThrows(
                 ConflitoNegocioException.class,
-                () -> validador.validar(2L, dto, null)
+                () -> validador.validar(dto, null)
         );
     }
 
@@ -45,7 +45,7 @@ class ValidadorCpfUnicoTest {
         PacienteRequestDTO dto = criarDtoComCpf("529.982.247-25");
         when(pacienteRepository.existsByCpfAndIdNot("52998224725", 10L)).thenReturn(false);
 
-        assertDoesNotThrow(() -> validador.validar(2L, dto, 10L));
+        assertDoesNotThrow(() -> validador.validar(dto, 10L));
         verify(pacienteRepository).existsByCpfAndIdNot("52998224725", 10L);
     }
 

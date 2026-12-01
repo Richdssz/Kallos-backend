@@ -73,7 +73,4 @@ public interface SessaoRepository extends JpaRepository<Sessao, Long> {
             @Param("psicologoId") Long psicologoId,
             @Param("pacienteId") Long pacienteId
     );
-
-    @Query(value = "SELECT valor_padrao_sessao FROM public.consultorio WHERE id = 1", nativeQuery = true)
-    Optional<BigDecimal> buscarValorPadraoConsultorio();
 }

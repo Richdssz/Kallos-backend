@@ -21,7 +21,7 @@ class ValidadorDigitosCpfTest {
     void deveAceitarCpfValido() {
         PacienteRequestDTO dto = criarDtoComCpf("529.982.247-25");
 
-        assertDoesNotThrow(() -> validador.validar(2L, dto, null));
+        assertDoesNotThrow(() -> validador.validar(dto, null));
     }
 
     @Test
@@ -31,7 +31,7 @@ class ValidadorDigitosCpfTest {
 
         RegraNegocioException ex = assertThrows(
                 RegraNegocioException.class,
-                () -> validador.validar(2L, dto, null)
+                () -> validador.validar(dto, null)
         );
 
         assertEquals("CPF inválido.", ex.getMessage());
@@ -45,7 +45,7 @@ class ValidadorDigitosCpfTest {
 
         assertThrows(
                 RegraNegocioException.class,
-                () -> validador.validar(2L, dto, null)
+                () -> validador.validar(dto, null)
         );
     }
 

@@ -58,7 +58,7 @@ public class PacienteService {
     @Transactional
     public PacienteResponseDTO cadastrar(PacienteRequestDTO dto) {
         Long psicologoId = obterPsicologoAutenticadoId();
-        executarValidacoes(psicologoId, dto, null);
+        executarValidacoes(dto, null);
 
         Paciente novoPaciente = dto.toEntity(psicologoId);
         novoPaciente.getPsicologos().add(psicologoRepository.getReferenceById(psicologoId));
@@ -70,9 +70,9 @@ public class PacienteService {
 
     @Transactional
     public PacienteResponseDTO atualizar(Long id, PacienteRequestDTO dto) {
-        Long psicologoId = obterPsicologoAutenticadoId();
+        obterPsicologoAutenticadoId();
         Paciente paciente = buscarPacientePorId(id);
-        executarValidacoes(psicologoId, dto, id);
+        executarValidacoes(dto, id);
 
         paciente.setNome(dto.nome().trim());
         paciente.setCpf(dto.cpf().replaceAll("\\D", ""));
@@ -107,8 +107,8 @@ public class PacienteService {
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Paciente não encontrado."));
     }
 
-    private void executarValidacoes(Long psicologoId, PacienteRequestDTO dto, Long pacienteIdAtual) {
-        validadores.forEach(v -> v.validar(psicologoId, dto, pacienteIdAtual));
+    private void executarValidacoes(PacienteRequestDTO dto, Long pacienteIdAtual) {
+        validadores.forEach(v -> v.validar(dto, pacienteIdAtual));
     }
 
     private String normalizarStatus(String status) {

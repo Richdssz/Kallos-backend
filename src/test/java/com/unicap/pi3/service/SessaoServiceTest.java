@@ -4,6 +4,7 @@ import com.unicap.pi3.entity.Sessao;
 import com.unicap.pi3.exception.AcessoNegadoException;
 import com.unicap.pi3.exception.RecursoNaoEncontradoException;
 import com.unicap.pi3.exception.RegraNegocioException;
+import com.unicap.pi3.repository.ConsultorioRepository;
 import com.unicap.pi3.repository.EvolucaoRepository;
 import com.unicap.pi3.repository.PacienteRepository;
 import com.unicap.pi3.repository.PsicologoRepository;
@@ -42,6 +43,9 @@ class SessaoServiceTest {
     private EvolucaoRepository evolucaoRepository;
 
     @Mock
+    private ConsultorioRepository consultorioRepository;
+
+    @Mock
     private UsuarioAutenticadoProvider usuarioAutenticadoProvider;
 
     private SessaoService service;
@@ -53,6 +57,7 @@ class SessaoServiceTest {
                 pacienteRepository,
                 psicologoRepository,
                 evolucaoRepository,
+                consultorioRepository,
                 usuarioAutenticadoProvider,
                 List.of()
         );
