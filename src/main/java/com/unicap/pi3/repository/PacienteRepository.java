@@ -29,6 +29,13 @@ public interface PacienteRepository extends JpaRepository<Paciente, Long> {
             """)
     boolean possuiVinculoComPsicologo(@Param("pacienteId") Long pacienteId, @Param("psicologoId") Long psicologoId);
 
+        @Query("""
+            SELECT COUNT(p) > 0 FROM Paciente p
+            LEFT JOIN p.psicologos ps
+            WHERE p.psicologoId = :psicologoId OR ps.id = :psicologoId
+            """)
+    boolean existePacienteVinculadoAoPsicologo(@Param("psicologoId") Long psicologoId);
+
     @Query("""
             SELECT p FROM Paciente p
             WHERE (:status = '' OR p.status = :status)
